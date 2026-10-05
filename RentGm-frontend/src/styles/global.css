@@ -1,0 +1,87 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+/* Global design tokens used across the app.
+   These CSS variables make colors, spacing, shadows, and border radii consistent everywhere. */
+:root {
+    --primary: #1264e8;
+    --primary-dark: #0b4fc4;
+    --primary-light: #eaf2ff;
+
+    --text-primary: #14213d;
+    --text-secondary: #64748b;
+    --text-light: #94a3b8;
+
+    --background: #f8fafc;
+    --white: #ffffff;
+    --border: #e2e8f0;
+
+    --success: #16a34a;
+    --danger: #dc2626;
+    --warning: #f59e0b;
+
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --radius-lg: 14px;
+    --radius-xl: 20px;
+
+    --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.06);
+    --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+}
+
+/* Reset styles to make layout consistent across browsers. */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+/* Smooth scrolling for anchor links like navigation jumps. */
+html {
+    scroll-behavior: smooth;
+}
+
+/* Base page styling for the whole app. */
+body {
+    font-family: 'Inter', sans-serif;
+    background: var(--background);
+    color: var(--text-primary);
+    line-height: 1.6;
+}
+
+/* Inherit font styles for form controls so inputs/buttons match the app theme. */
+button,
+input,
+select,
+textarea {
+    font: inherit;
+}
+
+/* Make buttons look clickable by default. */
+button {
+    cursor: pointer;
+}
+
+/* Remove default link styling so custom navigation styles control appearance. */
+a {
+    color: inherit;
+    text-decoration: none;
+}
+
+/* Make images behave responsively and stay inside their containers. */
+img {
+    display: block;
+    max-width: 100%;
+}
+
+/* Shared container used by most sections to center content and keep consistent width. */
+.container {
+    width: min(1200px, calc(100% - 40px));
+    margin: 0 auto;
+}
+
+/* On smaller screens, reduce the side spacing for the container. */
+@media (max-width: 768px) {
+    .container {
+        width: min(100% - 24px, 1200px);
+    }
+}
