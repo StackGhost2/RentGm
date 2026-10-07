@@ -10,6 +10,11 @@ import SavedProperties from "../pages/Customer/SavedProperties";
 import ViewingRequests from "../pages/Customer/ViewingRequests";
 import Messages from "../pages/Customer/Messages";
 import ProfileSettings from "../pages/Customer/ProfileSettings";
+import ProviderDashboard from "../pages/Provider/ProviderDashboard";
+import ProviderProperties from "../pages/Provider/ProviderProperties";
+import AddProperty from "../pages/Provider/Addproperty";
+import ProviderMessages from '../pages/Provider/ProviderMessages';import ProviderViewings from "../pages/Provider/ProviderViewings";
+import ProviderProfile from '../pages/Provider/ProviderProfile';
 
 // This component defines the app's URL routes.
 // Each Route matches a path and renders a specific component or placeholder page.
@@ -37,14 +42,19 @@ const AppRoutes = () => {
       <Route path="/register" element={<Register />} />
 
       <Route path="/dashboard" element={<Dashboard />} />
-
       <Route path="/dashboard/saved" element={<SavedProperties />} />
-
       <Route path="/dashboard/viewings" element={<ViewingRequests />} />
-
       <Route path="/dashboard/messages" element={<Messages />} />
-
       <Route path="/dashboard/profile" element={<ProfileSettings />} />
+
+      <Route path="/provider/dashboard" element={<ProviderDashboard />} />
+      <Route path="/provider/properties" element={<ProviderProperties />} />
+      <Route path="/provider/properties/add" element={<AddProperty />} />
+      <Route path="/provider/viewings" element={<ProviderViewings />} />
+      <Route path="/provider/messages" element={<ProviderMessages />} />
+      <Route path="/provider/profile" element={<ProviderProfile />} />
+
+      
     </Routes>
   );
 };
