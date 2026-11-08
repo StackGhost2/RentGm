@@ -11,8 +11,10 @@ Express API backed by PostgreSQL and Prisma.
 
 ## Run locally
 
+Run the following commands from `backend/`. PostgreSQL must be running, and the `rentgm` database must exist before applying migrations.
+
 1. Install dependencies with `npm install`.
-2. Copy `.env.example` to `.env` and set `DATABASE_URL` to a PostgreSQL connection string.
+2. Copy `.env.example` to `.env`, then adjust `DATABASE_URL` in your local `.env` to match your PostgreSQL connection settings.
 3. Generate the Prisma client and apply the database migration:
 
    ```sh
