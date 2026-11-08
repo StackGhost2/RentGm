@@ -1,0 +1,30 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Property {
+  id          Int      @id
+  title       String
+  description String
+  type        String
+  price       Float
+  bedrooms    Int
+  bathrooms   Int
+  area        Float
+  location    String
+  address     String
+  furnished   String
+  amenities   String[]
+  images      String[]
+  status      String   @default("Pending")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([status, id])
+  @@index([location])
+}
