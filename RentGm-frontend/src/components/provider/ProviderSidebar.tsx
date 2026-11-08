@@ -1,0 +1,78 @@
+import {
+  Building2,
+  CalendarDays,
+  Home,
+  MessageCircle,
+  Plus,
+  UserRound,
+} from 'lucide-react';
+import { NavLink, Link } from 'react-router-dom';
+import { useProviderDatabase } from '../../data/providerDatabase';
+import { clearDemoSession } from '../../data/demoSession';
+
+const providerLinks = [
+  { label: 'Dashboard', path: '/provider/dashboard', icon: Home, end: true },
+  { label: 'My Properties', path: '/provider/properties', icon: Building2, end: true },
+  { label: 'Add Property', path: '/provider/properties/add', icon: Plus, end: true },
+  { label: 'Viewing Requests', path: '/provider/viewings', icon: CalendarDays, end: true },
+  { label: 'Messages', path: '/provider/messages', icon: MessageCircle, end: true },
+  { label: 'Profile', path: '/provider/profile', icon: UserRound, end: true },
+];
+
+function ProviderSidebar() {
+  const { profile, viewings, conversations } = useProviderDatabase();
+  const name = profile.fullName;
+  const pendingViewings = viewings.filter((viewing) => viewing.status === 'Pending').length;
+  const unreadMessages = conversations.reduce((total, conversation) => total + conversation.unread, 0);
+  const initials = name.split(' ').map((part) => part[0]).join('').slice(0, 2);
+
+  return (
+    <aside className="provider-sidebar" id="provider-sidebar">
+      <nav className="provider-sidebar-nav" aria-label="Provider navigation">
+        {providerLinks.map((item) => (
+          <NavLink
+            key={item.path}
+            to={item.path}
+            end={item.end}
+            title={item.label}
+            className={({ isActive }) =>
+              `provider-nav-item${isActive ? ' active' : ''}`
+            }
+          >
+            <span className="provider-nav-icon" aria-hidden="true">
+              <item.icon size={18} strokeWidth={2} />
+            </span>
+            <span className="provider-nav-label">{item.label}</span>
+            {(item.path === '/provider/viewings' ? pendingViewings : item.path === '/provider/messages' ? unreadMessages : 0) > 0 && (
+              <span className="provider-nav-badge">
+                {item.path === '/provider/viewings' ? pendingViewings : unreadMessages}
+              </span>
+            )}
+          </NavLink>
+        ))}
+      </nav>
+
+      <div className="provider-sidebar-bottom">
+        <Link to="/properties" className="provider-browse-link">
+          <Building2 size={17} aria-hidden="true" />
+          Browse Properties
+        </Link>
+        <Link to="/provider/profile" className="provider-profile provider-profile-link">
+          <div className="provider-avatar">{initials}</div>
+          <div>
+            <h3>{name}</h3>
+            <span>{profile.accountType}</span>
+          </div>
+        </Link>
+        <button type="button" className="provider-signout" onClick={() => {
+          clearDemoSession();
+          window.location.assign('/login');
+        }}>
+          ↪ &nbsp; Log Out
+        </button>
+      </div>
+    </aside>
+  );
+}
+
+export default ProviderSidebar;
