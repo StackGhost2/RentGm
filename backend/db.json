@@ -1,0 +1,745 @@
+{
+  "providerDatabase": [
+    {
+      "id": "current",
+      "data": {
+        "properties": [
+          {
+            "id": 1,
+            "title": "Modern 2 Bedroom Apartment",
+            "description": "A modern apartment in Kotu.",
+            "type": "Apartment",
+            "price": 12000,
+            "bedrooms": 2,
+            "bathrooms": 2,
+            "area": 120,
+            "location": "Kotu, Kanifing",
+            "address": "Near Kotu Bridge",
+            "furnished": "Furnished",
+            "amenities": [
+              "Parking",
+              "Water",
+              "Security"
+            ],
+            "images": [
+              "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=600&q=80"
+            ],
+            "status": "Active"
+          },
+          {
+            "id": 2,
+            "title": "Spacious Family House",
+            "description": "A spacious family house in Serrekunda.",
+            "type": "House",
+            "price": 18000,
+            "bedrooms": 4,
+            "bathrooms": 3,
+            "area": 180,
+            "location": "Serrekunda",
+            "address": "Central Serrekunda",
+            "furnished": "Semi-furnished",
+            "amenities": [
+              "Parking",
+              "Garden",
+              "Kitchen"
+            ],
+            "images": [
+              "https://images.unsplash.com/photo-1564013799919-ab600027ffc6?auto=format&fit=crop&w=600&q=80"
+            ],
+            "status": "Active"
+          },
+          {
+            "id": 3,
+            "title": "Sea View Apartment",
+            "description": "Two-bedroom apartment with a sea view.",
+            "type": "Apartment",
+            "price": 16000,
+            "bedrooms": 2,
+            "bathrooms": 2,
+            "area": 135,
+            "location": "Kotu",
+            "address": "Kotu beachfront",
+            "furnished": "Furnished",
+            "amenities": [
+              "Air Conditioning",
+              "Balcony",
+              "Security"
+            ],
+            "images": [
+              "https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&w=600&q=80"
+            ],
+            "status": "Pending"
+          },
+          {
+            "id": 4,
+            "title": "Luxury 3 Bedroom House",
+            "description": "A luxury three-bedroom home in Kololi.",
+            "type": "House",
+            "price": 22000,
+            "bedrooms": 3,
+            "bathrooms": 3,
+            "area": 200,
+            "location": "Kololi",
+            "address": "Kololi",
+            "furnished": "Furnished",
+            "amenities": [
+              "Parking",
+              "Garden",
+              "Swimming Pool"
+            ],
+            "images": [
+              "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=600&q=80"
+            ],
+            "status": "Rented"
+          },
+          {
+            "id": 5,
+            "title": "Affordable Studio Apartment",
+            "description": "A comfortable studio apartment in Bakau.",
+            "type": "Studio",
+            "price": 7500,
+            "bedrooms": 1,
+            "bathrooms": 1,
+            "area": 60,
+            "location": "Bakau",
+            "address": "Bakau",
+            "furnished": "Unfurnished",
+            "amenities": [
+              "Water",
+              "Electricity"
+            ],
+            "images": [
+              "https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=600&q=80"
+            ],
+            "status": "Inactive"
+          }
+        ],
+        "viewings": [
+          {
+            "id": 1,
+            "customer": "Fatou Jallow",
+            "initials": "FJ",
+            "phone": "+220 777 1234",
+            "property": "Modern 2 Bedroom Apartment",
+            "propertyId": 1,
+            "date": "October 7, 2026",
+            "time": "10:30 AM",
+            "message": "I am interested in the apartment and would like to view it before making a decision.",
+            "status": "Pending"
+          },
+          {
+            "id": 2,
+            "customer": "Ousman Touray",
+            "initials": "OT",
+            "phone": "+220 765 4321",
+            "property": "Spacious Family House",
+            "propertyId": 2,
+            "date": "October 8, 2026",
+            "time": "2:00 PM",
+            "message": "I would like to see the house with my family.",
+            "status": "Confirmed"
+          },
+          {
+            "id": 3,
+            "customer": "Mariama Bah",
+            "initials": "MB",
+            "phone": "+220 712 9876",
+            "property": "Sea View Apartment",
+            "propertyId": 3,
+            "date": "October 5, 2026",
+            "time": "4:00 PM",
+            "message": "Looking forward to viewing the apartment.",
+            "status": "Completed"
+          },
+          {
+            "id": 4,
+            "customer": "Lamin Sanyang",
+            "initials": "LS",
+            "phone": "+220 701 4567",
+            "property": "Modern 2 Bedroom Apartment",
+            "propertyId": 1,
+            "date": "September 28, 2026",
+            "time": "11:00 AM",
+            "message": "Thank you for arranging the viewing.",
+            "status": "Completed"
+          },
+          {
+            "id": 5,
+            "customer": "Awa Ceesay",
+            "initials": "AC",
+            "phone": "+220 776 8899",
+            "property": "Spacious Family House",
+            "propertyId": 2,
+            "date": "September 25, 2026",
+            "time": "3:30 PM",
+            "message": "Unfortunately I will not be able to attend.",
+            "status": "Cancelled"
+          },
+          {
+            "id": 6,
+            "customer": "Ebrima Conteh",
+            "initials": "EC",
+            "phone": "+220 755 3344",
+            "property": "Sea View Apartment",
+            "propertyId": 3,
+            "date": "September 22, 2026",
+            "time": "10:00 AM",
+            "message": "I am interested in this property.",
+            "status": "Rejected"
+          }
+        ],
+        "conversations": [
+          {
+            "id": 1,
+            "customerName": "Fatou Jallow",
+            "initials": "FJ",
+            "property": "Modern 2 Bedroom Apartment",
+            "propertyId": 1,
+            "lastMessage": "Is the apartment still available?",
+            "time": "10:42 AM",
+            "unread": 2,
+            "customerUnread": 0,
+            "online": true,
+            "messages": [
+              {
+                "id": 1,
+                "sender": "customer",
+                "text": "Hello, I am interested in the Modern 2 Bedroom Apartment.",
+                "time": "10:20 AM"
+              },
+              {
+                "id": 2,
+                "sender": "provider",
+                "text": "Hello Fatou. Yes, the apartment is currently available.",
+                "time": "10:25 AM"
+              },
+              {
+                "id": 3,
+                "sender": "customer",
+                "text": "Great. Is the apartment still available for viewing this week?",
+                "time": "10:40 AM"
+              },
+              {
+                "id": 4,
+                "sender": "customer",
+                "text": "Is the apartment still available?",
+                "time": "10:42 AM"
+              }
+            ]
+          },
+          {
+            "id": 2,
+            "customerName": "Ousman Touray",
+            "initials": "OT",
+            "property": "Spacious Family House",
+            "propertyId": 2,
+            "lastMessage": "I would like to schedule a viewing.",
+            "time": "Yesterday",
+            "unread": 1,
+            "customerUnread": 0,
+            "online": false,
+            "messages": [
+              {
+                "id": 1,
+                "sender": "customer",
+                "text": "Good afternoon. I saw your family house listing.",
+                "time": "Yesterday"
+              },
+              {
+                "id": 2,
+                "sender": "provider",
+                "text": "Good afternoon Ousman. How can I help you?",
+                "time": "Yesterday"
+              },
+              {
+                "id": 3,
+                "sender": "customer",
+                "text": "I would like to schedule a viewing.",
+                "time": "Yesterday"
+              }
+            ]
+          },
+          {
+            "id": 3,
+            "customerName": "Mariama Bah",
+            "initials": "MB",
+            "property": "Sea View Apartment",
+            "propertyId": 3,
+            "lastMessage": "Thank you for the information.",
+            "time": "Sep 30",
+            "unread": 0,
+            "customerUnread": 0,
+            "online": true,
+            "messages": [
+              {
+                "id": 1,
+                "sender": "customer",
+                "text": "Hi, could you tell me more about the Sea View Apartment?",
+                "time": "Sep 30"
+              },
+              {
+                "id": 2,
+                "sender": "provider",
+                "text": "Of course. It has two bedrooms, two bathrooms and a sea view.",
+                "time": "Sep 30"
+              },
+              {
+                "id": 3,
+                "sender": "customer",
+                "text": "Thank you for the information.",
+                "time": "Sep 30"
+              }
+            ]
+          },
+          {
+            "id": 4,
+            "customerName": "Awa Ceesay",
+            "initials": "AC",
+            "property": "Spacious Family House",
+            "propertyId": 2,
+            "lastMessage": "I will get back to you soon.",
+            "time": "Sep 27",
+            "unread": 0,
+            "customerUnread": 0,
+            "online": false,
+            "messages": [
+              {
+                "id": 1,
+                "sender": "customer",
+                "text": "Is the house furnished?",
+                "time": "Sep 27"
+              },
+              {
+                "id": 2,
+                "sender": "provider",
+                "text": "Yes, it is partially furnished.",
+                "time": "Sep 27"
+              },
+              {
+                "id": 3,
+                "sender": "customer",
+                "text": "I will get back to you soon.",
+                "time": "Sep 27"
+              }
+            ]
+          },
+          {
+            "id": 5,
+            "customerName": "Sj22316079",
+            "initials": "S",
+            "property": "Spacious Family House",
+            "propertyId": 2,
+            "lastMessage": "how's it.. how can i help you",
+            "time": "Just now",
+            "unread": 0,
+            "customerUnread": 1,
+            "online": false,
+            "messages": [
+              {
+                "id": 1792576813543,
+                "sender": "customer",
+                "text": "Hello, I'm interested in Spacious Family House.",
+                "time": "Just now"
+              },
+              {
+                "id": 1792576826690,
+                "sender": "customer",
+                "text": "hey",
+                "time": "Just now"
+              },
+              {
+                "id": 1792576881112,
+                "sender": "provider",
+                "text": "how's it.. how can i help you",
+                "time": "Just now"
+              }
+            ]
+          }
+        ],
+        "profile": {
+          "fullName": "Sankung",
+          "email": "sankung@gmail.com",
+          "phone": "+220 777 4455",
+          "accountType": "Property Owner",
+          "bio": "Property owner providing quality residential properties in The Gambia."
+        }
+      }
+    }
+  ],
+  "customerDatabase": [
+    {
+      "id": "current",
+      "data": {
+        "savedPropertyIds": [
+          1,
+          2,
+          3
+        ],
+        "profile": {
+          "fullName": "Sankungnsj",
+          "email": "sankungnsj@gmail.com",
+          "phone": "+220 777 1234",
+          "location": "Kanifing, The Gambia"
+        }
+      }
+    }
+  ],
+  "adminDatabase": [
+    {
+      "id": "current",
+      "data": {
+        "dashboardStats": [
+          {
+            "label": "Total Users",
+            "icon": "♙",
+            "color": "blue"
+          },
+          {
+            "label": "Total Properties",
+            "icon": "⌂",
+            "color": "green"
+          },
+          {
+            "label": "Pending Approvals",
+            "icon": "◷",
+            "color": "orange"
+          },
+          {
+            "label": "Unresolved Reports",
+            "icon": "⚑",
+            "color": "red"
+          }
+        ],
+        "users": [
+          {
+            "id": 1,
+            "name": "Fatou Jallow",
+            "email": "fatou@example.com",
+            "phone": "+220 777 1234",
+            "role": "Customer",
+            "status": "Active",
+            "joined": "Oct 9, 2026",
+            "initials": "FJ"
+          },
+          {
+            "id": 2,
+            "name": "Ousman Touray",
+            "email": "ousman@example.com",
+            "phone": "+220 765 4321",
+            "role": "Property Owner",
+            "status": "Active",
+            "joined": "Oct 8, 2026",
+            "initials": "OT"
+          },
+          {
+            "id": 3,
+            "name": "Mariama Bah",
+            "email": "mariama@example.com",
+            "phone": "+220 712 9876",
+            "role": "Agent",
+            "status": "Pending",
+            "joined": "Oct 7, 2026",
+            "initials": "MB"
+          },
+          {
+            "id": 4,
+            "name": "Lamin Sanyang",
+            "email": "lamin@example.com",
+            "phone": "+220 701 4567",
+            "role": "Customer",
+            "status": "Active",
+            "joined": "Oct 6, 2026",
+            "initials": "LS"
+          },
+          {
+            "id": 5,
+            "name": "Awa Ceesay",
+            "email": "awa@example.com",
+            "phone": "+220 776 8899",
+            "role": "Property Owner",
+            "status": "Suspended",
+            "joined": "Oct 5, 2026",
+            "initials": "AC"
+          },
+          {
+            "id": 6,
+            "name": "Ebrima Conteh",
+            "email": "ebrima@example.com",
+            "phone": "+220 755 3344",
+            "role": "Agent",
+            "status": "Active",
+            "joined": "Oct 4, 2026",
+            "initials": "EC"
+          },
+          {
+            "id": 7,
+            "name": "Binta Jobe",
+            "email": "binta@example.com",
+            "phone": "+220 700 1122",
+            "role": "Customer",
+            "status": "Pending",
+            "joined": "Oct 3, 2026",
+            "initials": "BJ"
+          },
+          {
+            "id": 8,
+            "name": "Admin User",
+            "email": "admin@rentgm.com",
+            "phone": "+220 700 0000",
+            "role": "Admin",
+            "status": "Active",
+            "joined": "Jan 1, 2026",
+            "initials": "AD"
+          }
+        ],
+        "properties": [
+          {
+            "id": 1,
+            "title": "Modern 2 Bedroom Apartment",
+            "location": "Kotu, The Gambia",
+            "type": "Apartment",
+            "price": 12000,
+            "bedrooms": 2,
+            "bathrooms": 2,
+            "owner": "Fatou Jallow",
+            "ownerEmail": "fatou@example.com",
+            "submitted": "Oct 8, 2026",
+            "status": "Pending",
+            "description": "A modern apartment with spacious rooms, a fitted kitchen, running water and convenient access to local shops."
+          },
+          {
+            "id": 2,
+            "title": "Spacious Family House",
+            "location": "Serrekunda, The Gambia",
+            "type": "House",
+            "price": 18000,
+            "bedrooms": 4,
+            "bathrooms": 3,
+            "owner": "Ousman Touray",
+            "ownerEmail": "ousman@example.com",
+            "submitted": "Oct 7, 2026",
+            "status": "Active",
+            "description": "A family house with a large living area, multiple bedrooms and a secure outdoor space."
+          },
+          {
+            "id": 3,
+            "title": "Sea View Apartment",
+            "location": "Kotu, The Gambia",
+            "type": "Apartment",
+            "price": 16000,
+            "bedrooms": 2,
+            "bathrooms": 1,
+            "owner": "Mariama Bah",
+            "ownerEmail": "mariama@example.com",
+            "submitted": "Oct 6, 2026",
+            "status": "Pending",
+            "description": "An apartment near the coast with a bright interior and easy access to nearby amenities."
+          },
+          {
+            "id": 4,
+            "title": "Luxury 3 Bedroom House",
+            "location": "Kololi, The Gambia",
+            "type": "House",
+            "price": 22000,
+            "bedrooms": 3,
+            "bathrooms": 3,
+            "owner": "Lamin Sanyang",
+            "ownerEmail": "lamin@example.com",
+            "submitted": "Oct 4, 2026",
+            "status": "Active",
+            "description": "A well-presented house with three bedrooms, three bathrooms and a spacious living room."
+          },
+          {
+            "id": 5,
+            "title": "Affordable Studio Apartment",
+            "location": "Bakau, The Gambia",
+            "type": "Studio",
+            "price": 7500,
+            "bedrooms": 1,
+            "bathrooms": 1,
+            "owner": "Awa Ceesay",
+            "ownerEmail": "awa@example.com",
+            "submitted": "Oct 2, 2026",
+            "status": "Rejected",
+            "description": "A compact studio suitable for a single occupant. Some listing details require correction."
+          },
+          {
+            "id": 6,
+            "title": "Two Bedroom Compound House",
+            "location": "Brikama, The Gambia",
+            "type": "House",
+            "price": 9500,
+            "bedrooms": 2,
+            "bathrooms": 1,
+            "owner": "Ebrima Conteh",
+            "ownerEmail": "ebrima@example.com",
+            "submitted": "Sep 29, 2026",
+            "status": "Inactive",
+            "description": "A two-bedroom house in a residential area with access to local transport."
+          }
+        ],
+        "verifications": [
+          {
+            "id": 1,
+            "propertyTitle": "Modern 2 Bedroom Apartment",
+            "location": "Kotu, The Gambia",
+            "ownerName": "Fatou Jallow",
+            "ownerEmail": "fatou@example.com",
+            "ownerPhone": "+220 700 1234",
+            "propertyType": "Apartment",
+            "submittedDate": "Oct 8, 2026",
+            "status": "Pending",
+            "referenceNumber": "VER-2026-001",
+            "documents": [
+              "Property ownership document",
+              "National identification document",
+              "Property photographs"
+            ],
+            "notes": "The owner has submitted the property for verification. Review the submitted information and supporting documents before making a decision."
+          },
+          {
+            "id": 2,
+            "propertyTitle": "Spacious Family House",
+            "location": "Serrekunda, The Gambia",
+            "ownerName": "Ousman Touray",
+            "ownerEmail": "ousman@example.com",
+            "ownerPhone": "+220 711 2345",
+            "propertyType": "House",
+            "submittedDate": "Oct 7, 2026",
+            "status": "Verified",
+            "referenceNumber": "VER-2026-002",
+            "documents": [
+              "Property ownership document",
+              "National identification document",
+              "Property photographs"
+            ],
+            "notes": "The submitted information was reviewed and the verification was approved."
+          },
+          {
+            "id": 3,
+            "propertyTitle": "Sea View Apartment",
+            "location": "Kotu, The Gambia",
+            "ownerName": "Mariama Bah",
+            "ownerEmail": "mariama@example.com",
+            "ownerPhone": "+220 722 3456",
+            "propertyType": "Apartment",
+            "submittedDate": "Oct 6, 2026",
+            "status": "Pending",
+            "referenceNumber": "VER-2026-003",
+            "documents": [
+              "National identification document",
+              "Property photographs"
+            ],
+            "notes": "The submission requires review. Confirm that the available documents provide sufficient evidence for the property being advertised."
+          },
+          {
+            "id": 4,
+            "propertyTitle": "Luxury 3 Bedroom House",
+            "location": "Kololi, The Gambia",
+            "ownerName": "Lamin Sanyang",
+            "ownerEmail": "lamin@example.com",
+            "ownerPhone": "+220 733 4567",
+            "propertyType": "House",
+            "submittedDate": "Oct 4, 2026",
+            "status": "Verified",
+            "referenceNumber": "VER-2026-004",
+            "documents": [
+              "Property ownership document",
+              "National identification document",
+              "Property photographs"
+            ],
+            "notes": "The verification was approved after the submitted information was reviewed."
+          },
+          {
+            "id": 5,
+            "propertyTitle": "Affordable Studio Apartment",
+            "location": "Bakau, The Gambia",
+            "ownerName": "Awa Ceesay",
+            "ownerEmail": "awa@example.com",
+            "ownerPhone": "+220 744 5678",
+            "propertyType": "Studio",
+            "submittedDate": "Oct 2, 2026",
+            "status": "Rejected",
+            "referenceNumber": "VER-2026-005",
+            "documents": [
+              "Property photographs"
+            ],
+            "notes": "The submission did not contain sufficient supporting documentation. Additional evidence is required before the property can be verified."
+          }
+        ],
+        "reports": [
+          {
+            "id": 1,
+            "reference": "RPT-2026-001",
+            "propertyTitle": "Modern 2 Bedroom Apartment",
+            "location": "Kotu, The Gambia",
+            "reportedBy": "Fatou Jallow",
+            "reporterEmail": "fatou@example.com",
+            "reportedUser": "Ousman Touray",
+            "reason": "Suspected scam",
+            "description": "The person advertising this property requested an advance payment before allowing a viewing. I am concerned that the listing may not be genuine.",
+            "submittedDate": "Oct 9, 2026",
+            "status": "Open",
+            "adminNote": ""
+          },
+          {
+            "id": 2,
+            "reference": "RPT-2026-002",
+            "propertyTitle": "Spacious Family House",
+            "location": "Serrekunda, The Gambia",
+            "reportedBy": "Mariama Bah",
+            "reporterEmail": "mariama@example.com",
+            "reportedUser": "Lamin Sanyang",
+            "reason": "Incorrect information",
+            "description": "The listing states that the property has four bedrooms, but the information provided during the inquiry appears inconsistent. Please review the details.",
+            "submittedDate": "Oct 8, 2026",
+            "status": "Investigating",
+            "adminNote": "Review the property details and contact the listing provider."
+          },
+          {
+            "id": 3,
+            "reference": "RPT-2026-003",
+            "propertyTitle": "Sea View Apartment",
+            "location": "Kotu, The Gambia",
+            "reportedBy": "Awa Ceesay",
+            "reporterEmail": "awa@example.com",
+            "reportedUser": "Fatou Jallow",
+            "reason": "Duplicate listing",
+            "description": "I found what appears to be the same apartment listed twice, with different contact details.",
+            "submittedDate": "Oct 7, 2026",
+            "status": "Open",
+            "adminNote": ""
+          },
+          {
+            "id": 4,
+            "reference": "RPT-2026-004",
+            "propertyTitle": "Affordable Studio Apartment",
+            "location": "Bakau, The Gambia",
+            "reportedBy": "Ebrima Conteh",
+            "reporterEmail": "ebrima@example.com",
+            "reportedUser": "Awa Ceesay",
+            "reason": "Inappropriate content",
+            "description": "Some of the content associated with this property listing may not be appropriate for the platform.",
+            "submittedDate": "Oct 5, 2026",
+            "status": "Resolved",
+            "adminNote": "The listing content was reviewed and the issue was addressed."
+          },
+          {
+            "id": 5,
+            "reference": "RPT-2026-005",
+            "propertyTitle": "Luxury 3 Bedroom House",
+            "location": "Kololi, The Gambia",
+            "reportedBy": "Lamin Sanyang",
+            "reporterEmail": "lamin@example.com",
+            "reportedUser": "Ousman Touray",
+            "reason": "Other",
+            "description": "I would like the administration team to review an issue with the listing and its advertised availability.",
+            "submittedDate": "Oct 3, 2026",
+            "status": "Dismissed",
+            "adminNote": "The available information did not establish a policy violation."
+          }
+        ]
+      }
+    }
+  ]
+}
