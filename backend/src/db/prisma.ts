@@ -17,3 +17,10 @@ export const getPrismaClient = (): PrismaClient => {
 
   return prisma;
 };
+
+export const disconnectPrismaClient = async (): Promise<void> => {
+  if (!prisma) return;
+  const client = prisma;
+  await client.$disconnect();
+  prisma = undefined;
+};

@@ -1,3 +1,4 @@
+import { useEffect, useMemo, useState } from "react";
 import {
   Bath,
   BedDouble,
@@ -8,88 +9,120 @@ import {
   SlidersHorizontal,
 } from "lucide-react";
 
-import { Link } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import type { ProviderProperty } from "../../data/providerDatabase";
+import { useSavedProperties, toggleSavedProperty } from "../../data/savedProperties";
+import { useDemoSession } from "../../data/demoSession";
+import { fetchActiveProperties } from "../../services/propertiesApi";
 
 import "./Properties.css";
 
-// Temporary mock data for the listings page until the backend API is connected.
-// Each record is used to render a property card and to build the dynamic detail URL.
-const properties = [
-  {
-    id: 1,
-    title: "Modern 2 Bedroom Apartment",
-    location: "Kololi, Kanifing",
-    type: "Apartment",
-    price: "D12,000",
-    bedrooms: 2,
-    bathrooms: 2,
-    area: "120 m²",
-    image:
-      "https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?auto=format&fit=crop&w=900&q=80",
-  },
-  {
-    id: 2,
-    title: "Spacious Family House",
-    location: "Serrekunda, Kanifing",
-    type: "House",
-    price: "D18,000",
-    bedrooms: 4,
-    bathrooms: 3,
-    area: "250 m²",
-    image:
-      "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=900&q=80",
-  },
-  {
-    id: 3,
-    title: "1 Bedroom Studio",
-    location: "Bertil Harding Highway",
-    type: "Apartment",
-    price: "D7,000",
-    bedrooms: 1,
-    bathrooms: 1,
-    area: "60 m²",
-    image:
-      "https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&w=900&q=80",
-  },
-  {
-    id: 4,
-    title: "Modern Office Space",
-    location: "Banjul",
-    type: "Office",
-    price: "D25,000",
-    bedrooms: 0,
-    bathrooms: 1,
-    area: "100 m²",
-    image:
-      "https://images.unsplash.com/photo-1497366811353-6870744d04b2?auto=format&fit=crop&w=900&q=80",
-  },
-  {
-    id: 5,
-    title: "Sea View Apartment",
-    location: "Kotu, Kanifing",
-    type: "Apartment",
-    price: "D16,000",
-    bedrooms: 2,
-    bathrooms: 2,
-    area: "135 m²",
-    image:
-      "https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?auto=format&fit=crop&w=900&q=80",
-  },
-  {
-    id: 6,
-    title: "3 Bedroom Family Home",
-    location: "Brufut, West Coast",
-    type: "House",
-    price: "D15,000",
-    bedrooms: 3,
-    bathrooms: 2,
-    area: "200 m²",
-    image:
-      "https://images.unsplash.com/photo-1600047509807-ba8f99d2cdde?auto=format&fit=crop&w=900&q=80",
-  },
-];
-
 const Properties = () => {
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const searchQuery = searchParams.get("search") ?? "";
+  const [allProperties, setAllProperties] = useState<ProviderProperty[]>([]);
+  const [loadingProperties, setLoadingProperties] = useState(true);
+  const [propertiesError, setPropertiesError] = useState("");
+  const [reloadCount, setReloadCount] = useState(0);
+  const savedPropertyIds = useSavedProperties();
+  const session = useDemoSession();
+  const [saveError, setSaveError] = useState("");
+  const [search, setSearch] = useState(searchQuery);
+  const [locationFilter, setLocationFilter] = useState("");
+  const [types, setTypes] = useState<string[]>([]);
+  const [minPrice, setMinPrice] = useState("");
+  const [maxPrice, setMaxPrice] = useState("");
+  const [bedrooms, setBedrooms] = useState("");
+  const [bathrooms, setBathrooms] = useState("");
+  const [sort, setSort] = useState("newest");
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
+
+  const propertyTypes = useMemo(
+    () => [...new Set(allProperties.map((property) => property.type))].sort((a, b) => a.localeCompare(b)),
+    [allProperties],
+  );
+  const locations = useMemo(
+    () => [...new Set(allProperties.map((property) => property.location))].sort((a, b) => a.localeCompare(b)),
+    [allProperties],
+  );
+  const invalidPriceRange = minPrice !== "" && maxPrice !== "" && Number(minPrice) > Number(maxPrice);
+
+  useEffect(() => {
+    let active = true;
+
+    fetchActiveProperties()
+      .then((properties) => {
+        if (active) setAllProperties(properties);
+      })
+      .catch((error: unknown) => {
+        if (!active) return;
+        setPropertiesError(
+          error instanceof Error ? error.message : "Could not load properties.",
+        );
+      })
+      .finally(() => {
+        if (active) setLoadingProperties(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [reloadCount]);
+  const properties = useMemo(() => {
+    const matching = allProperties.filter((property) =>
+      property.status === "Active" &&
+      `${property.title} ${property.location} ${property.address} ${property.type} ${property.description}`
+        .toLowerCase()
+        .includes(search.trim().toLowerCase()) &&
+      (!locationFilter || property.location.toLowerCase().includes(locationFilter.toLowerCase())) &&
+      (!types.length || types.includes(property.type)) &&
+      !invalidPriceRange &&
+      (!minPrice || property.price >= Number(minPrice)) &&
+      (!maxPrice || property.price <= Number(maxPrice)) &&
+      (!bedrooms || property.bedrooms >= Number(bedrooms)) &&
+      (!bathrooms || property.bathrooms >= Number(bathrooms))
+    );
+    if (sort === "price-low") return matching.sort((a, b) => a.price - b.price || b.id - a.id);
+    if (sort === "price-high") return matching.sort((a, b) => b.price - a.price || b.id - a.id);
+    return matching;
+  }, [allProperties, search, locationFilter, types, minPrice, maxPrice, bedrooms, bathrooms, sort, invalidPriceRange]);
+  const propertiesBasePath = pathname.startsWith("/customer/")
+    ? "/customer/properties"
+    : "/properties";
+
+  const handleToggleSavedProperty = async (id: number) => {
+    if (session?.role !== "customer") {
+      navigate("/login", { state: { from: `${pathname}${window.location.search}` } });
+      return;
+    }
+
+    setSaveError("");
+    try {
+      await toggleSavedProperty(id);
+    } catch (error: unknown) {
+      setSaveError(error instanceof Error ? error.message : "Could not update saved properties.");
+    }
+  };
+
+  const clearFilters = () => {
+    setSearch("");
+    setLocationFilter("");
+    setTypes([]);
+    setMinPrice("");
+    setMaxPrice("");
+    setBedrooms("");
+    setBathrooms("");
+    setSort("newest");
+  };
+
+  const retryLoadingProperties = () => {
+    setPropertiesError("");
+    setLoadingProperties(true);
+    setReloadCount((count) => count + 1);
+  };
+
   return (
     <main className="properties-page">
       {/* Page Header */}
@@ -105,11 +138,11 @@ const Properties = () => {
               <p>Find the perfect property that matches your needs.</p>
             </div>
 
-            <div className="properties-search">
+            <label className="properties-search" htmlFor="property-search">
               <Search size={18} />
 
-              <input type="text" placeholder="Search properties..." />
-            </div>
+              <input id="property-search" type="search" placeholder="Search title, location or type..." value={search} onChange={(event) => setSearch(event.target.value)} />
+            </label>
           </div>
         </div>
       </section>
@@ -118,35 +151,27 @@ const Properties = () => {
 
       <section className="properties-content">
         <div className="container properties-layout">
-          {/* Sidebar filters are kept static for the current UI prototype.
-              These controls will later be wired to real filtering state and backend queries. */}
-          <aside className="filters">
+          <aside id="property-filters" className={`filters${isFilterOpen ? " filters-open" : ""}`}>
             <div className="filters-header">
               <div>
                 <SlidersHorizontal size={17} />
                 <h2>Filters</h2>
               </div>
 
-              <button>Clear all</button>
+              <button type="button" onClick={clearFilters}>Clear all</button>
             </div>
 
             {/* Location */}
 
             <div className="filter-group">
-              <label>Location</label>
+              <label htmlFor="property-location">Location</label>
 
               <div className="select-wrapper">
                 <MapPin size={15} />
 
-                <select defaultValue="">
+                <select id="property-location" value={locationFilter} onChange={(event) => setLocationFilter(event.target.value)}>
                   <option value="">All locations</option>
-
-                  <option>Kanifing</option>
-                  <option>Serrekunda</option>
-                  <option>Kololi</option>
-                  <option>Kotu</option>
-                  <option>Brufut</option>
-                  <option>Banjul</option>
+                  {locations.map((location) => <option key={location} value={location}>{location}</option>)}
                 </select>
 
                 <ChevronDown size={15} />
@@ -159,10 +184,10 @@ const Properties = () => {
               <label>Property Type</label>
 
               <div className="checkbox-list">
-                {["House", "Apartment", "Room", "Office", "Shop", "Land"].map(
+                {propertyTypes.map(
                   (type) => (
                     <label className="checkbox-item" key={type}>
-                      <input type="checkbox" />
+                      <input type="checkbox" checked={types.includes(type)} onChange={(event) => setTypes((current) => event.target.checked ? [...current, type] : current.filter((value) => value !== type))} />
                       <span>{type}</span>
                     </label>
                   ),
@@ -173,29 +198,30 @@ const Properties = () => {
             {/* Price */}
 
             <div className="filter-group">
-              <label>Price Range</label>
+              <label htmlFor="minimum-price">Price Range</label>
 
               <div className="price-inputs">
-                <input type="number" placeholder="Min" />
+                <input id="minimum-price" type="number" min="0" placeholder="Min" aria-label="Minimum monthly price" value={minPrice} onChange={(event) => setMinPrice(event.target.value)} />
 
                 <span>—</span>
 
-                <input type="number" placeholder="Max" />
+                <input type="number" min="0" placeholder="Max" aria-label="Maximum monthly price" value={maxPrice} onChange={(event) => setMaxPrice(event.target.value)} />
               </div>
+              {invalidPriceRange && <p className="filter-error" role="alert">Minimum price cannot exceed maximum price.</p>}
             </div>
 
             {/* Bedrooms */}
 
             <div className="filter-group">
-              <label>Bedrooms</label>
+              <label htmlFor="property-bedrooms">Bedrooms</label>
 
               <div className="select-wrapper">
-                <select defaultValue="">
+                <select id="property-bedrooms" value={bedrooms} onChange={(event) => setBedrooms(event.target.value)}>
                   <option value="">Any</option>
-                  <option>1+</option>
-                  <option>2+</option>
-                  <option>3+</option>
-                  <option>4+</option>
+                  <option value="1">1+</option>
+                  <option value="2">2+</option>
+                  <option value="3">3+</option>
+                  <option value="4">4+</option>
                 </select>
 
                 <ChevronDown size={15} />
@@ -205,36 +231,47 @@ const Properties = () => {
             {/* Bathrooms */}
 
             <div className="filter-group">
-              <label>Bathrooms</label>
+              <label htmlFor="property-bathrooms">Bathrooms</label>
 
               <div className="select-wrapper">
-                <select defaultValue="">
+                <select id="property-bathrooms" value={bathrooms} onChange={(event) => setBathrooms(event.target.value)}>
                   <option value="">Any</option>
-                  <option>1+</option>
-                  <option>2+</option>
-                  <option>3+</option>
-                  <option>4+</option>
+                  <option value="1">1+</option>
+                  <option value="2">2+</option>
+                  <option value="3">3+</option>
+                  <option value="4">4+</option>
                 </select>
 
                 <ChevronDown size={15} />
               </div>
             </div>
 
-            <button className="apply-filter-button">Apply Filters</button>
+            <button type="button" className="apply-filter-button" onClick={() => setIsFilterOpen(false)}>Show {properties.length} properties</button>
           </aside>
 
           {/* Listings */}
 
           <div className="property-results">
+            {saveError && <p role="alert" className="property-empty-state">{saveError}</p>}
             <div className="results-toolbar">
-              <p>
-                Showing <strong>{properties.length}</strong> properties
-              </p>
+              <div className="results-summary">
+                <button
+                  type="button"
+                  className="mobile-filter-toggle"
+                  aria-expanded={isFilterOpen}
+                  aria-controls="property-filters"
+                  onClick={() => setIsFilterOpen((open) => !open)}
+                >
+                  <SlidersHorizontal size={15} />
+                  Filters
+                </button>
+                <p aria-live="polite">Showing <strong>{properties.length}</strong> properties</p>
+              </div>
 
               <div className="sort-wrapper">
                 <span>Sort by:</span>
 
-                <select defaultValue="newest">
+                <select value={sort} onChange={(event) => setSort(event.target.value)}>
                   <option value="newest">Newest First</option>
 
                   <option value="price-low">Price: Low to High</option>
@@ -247,28 +284,44 @@ const Properties = () => {
             </div>
 
             <div className="properties-grid">
+              {loadingProperties && <p role="status">Loading properties...</p>}
+              {propertiesError && (
+                <p role="alert" className="property-empty-state">
+                  {propertiesError}{" "}
+                  <button type="button" onClick={retryLoadingProperties}>Retry</button>
+                </p>
+              )}
+              {invalidPriceRange && !propertiesError && (
+                <p role="alert" className="property-empty-state">Adjust the price range to see matching properties.</p>
+              )}
               {/* Render one card per property so the user can browse available listings. */}
-              {properties.map((property) => (
-                <Link
-                  to={`/properties/${property.id}`}
+              {!loadingProperties && !propertiesError && !invalidPriceRange && properties.map((property) => (
+                <article
                   className="listing-card"
                   key={property.id}
                 >
                   <div className="listing-image-wrapper">
-                    <img src={property.image} alt={property.title} />
+                    <Link to={`${propertiesBasePath}/${property.id}`} aria-label={`View ${property.title}`}>
+                      {property.images[0]
+                        ? <img src={property.images[0]} alt={property.title} loading="lazy" />
+                        : <span className="listing-image-placeholder">No photo available</span>}
+                    </Link>
 
                     <span className="listing-status">For Rent</span>
 
                     <button
+                      type="button"
                       className="listing-favorite"
-                      aria-label="Save property"
+                      aria-label={savedPropertyIds.includes(property.id) ? "Remove saved property" : "Save property"}
+                      aria-pressed={savedPropertyIds.includes(property.id)}
+                      onClick={() => void handleToggleSavedProperty(property.id)}
                     >
-                      <Heart size={17} />
+                      <Heart size={17} fill={savedPropertyIds.includes(property.id) ? "currentColor" : "none"} />
                     </button>
                   </div>
 
                   <div className="listing-body">
-                    <h3>{property.title}</h3>
+                    <h3><Link to={`${propertiesBasePath}/${property.id}`}>{property.title}</Link></h3>
 
                     <p className="listing-location">
                       <MapPin size={14} />
@@ -276,7 +329,7 @@ const Properties = () => {
                     </p>
 
                     <div className="listing-price">
-                      {property.price}
+                      D{property.price.toLocaleString("en-GM")}
                       <span>/ month</span>
                     </div>
 
@@ -293,11 +346,14 @@ const Properties = () => {
                         {property.bathrooms}
                       </span>
 
-                      <span>{property.area}</span>
+                      <span>{property.area} m²</span>
                     </div>
                   </div>
-                </Link>
+                </article>
               ))}
+              {!loadingProperties && !propertiesError && !invalidPriceRange && properties.length === 0 && (
+                <p className="property-empty-state">No available properties match these filters.</p>
+              )}
             </div>
           </div>
         </div>

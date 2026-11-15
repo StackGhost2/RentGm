@@ -52,6 +52,14 @@ try {
       update: property,
     });
   }
+  // Keep generated IDs above explicit IDs imported from the legacy listings.
+  await prisma.$queryRaw`
+    SELECT setval(
+      '"Property_id_seq"',
+      COALESCE((SELECT MAX("id") FROM "Property"), 0) + 1,
+      false
+    )
+  `;
   console.info(`Seeded ${providerDatabase[0].data.properties.length} properties.`);
 } finally {
   await prisma.$disconnect();

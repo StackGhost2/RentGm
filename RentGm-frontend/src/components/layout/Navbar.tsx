@@ -1,7 +1,9 @@
 import { Link } from "react-router-dom";
-import { Menu, X, Home } from "lucide-react";
+import { Menu, X } from "lucide-react";
 import { useState } from "react";
 
+import RentGMLogo from "../common/RentGMLogo";
+import { WHATSAPP_CONTACT_URL } from "../../config/contact";
 import "./Navbar.css";
 
 // This component renders the top navigation bar for the app.
@@ -20,11 +22,7 @@ const Navbar = () => {
       <div className="container navbar-container">
         {/* Brand/logo section that links back to the home page */}
         <Link to="/" className="navbar-logo" onClick={closeMobileMenu}>
-          <span className="navbar-logo-icon">
-            <Home size={18} />
-          </span>
-
-          <span>RentGM</span>
+          <RentGMLogo />
         </Link>
 
         {/* Main navigation links. Mobile menu adds a class called "open" when visible */}
@@ -35,12 +33,17 @@ const Navbar = () => {
           <Link to="/properties" onClick={closeMobileMenu}>
             Properties
           </Link>
-          <Link to="/about" onClick={closeMobileMenu}>
+          <Link to="/#about" onClick={closeMobileMenu}>
             About
           </Link>
-          <Link to="/contact" onClick={closeMobileMenu}>
+          <a
+            href={WHATSAPP_CONTACT_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={closeMobileMenu}
+          >
             Contact
-          </Link>
+          </a>
 
           <div className="navbar-mobile-actions">
             <Link

@@ -1,177 +1,86 @@
 import { Link } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import type { ProviderProperty } from '../../data/providerDatabase';
+import { useDemoSession } from '../../data/demoSession';
+import { useConversations } from '../../data/conversations';
+import { fetchOwnedProperties } from '../../services/propertiesApi';
+import { updateViewingRequest, useViewings } from '../../data/viewings';
 import './Provider.css';
 
-const properties = [
-  {
-    id: 1,
-    name: 'Modern 2 Bedroom Apartment',
-    location: 'Kotu, Kanifing',
-    rent: 'D12,000',
-    status: 'Active',
-    image:
-      'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=500&q=80',
-  },
-  {
-    id: 2,
-    name: 'Spacious Family House',
-    location: 'Serrekunda',
-    rent: 'D18,000',
-    status: 'Active',
-    image:
-      'https://images.unsplash.com/photo-1564013799919-ab600027ffc6?auto=format&fit=crop&w=500&q=80',
-  },
-  {
-    id: 3,
-    name: 'Sea View Apartment',
-    location: 'Kotu',
-    rent: 'D16,000',
-    status: 'Pending',
-    image:
-      'https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&w=500&q=80',
-  },
-];
-
-const viewingRequests = [
-  {
-    id: 1,
-    customer: 'Fatou Jallow',
-    property: 'Modern 2 Bedroom Apartment',
-    date: 'October 7, 2026',
-    time: '10:30 AM',
-    status: 'Pending',
-  },
-  {
-    id: 2,
-    customer: 'Ousman Touray',
-    property: 'Spacious Family House',
-    date: 'October 8, 2026',
-    time: '2:00 PM',
-    status: 'Pending',
-  },
-  {
-    id: 3,
-    customer: 'Mariama Bah',
-    property: 'Sea View Apartment',
-    date: 'October 5, 2026',
-    time: '4:00 PM',
-    status: 'Confirmed',
-  },
-];
-
 const ProviderDashboard = () => {
+  const session = useDemoSession();
+  const viewings = useViewings();
+  const conversations = useConversations();
+  const [properties, setProperties] = useState<ProviderProperty[]>([]);
+  const [isLoadingProperties, setIsLoadingProperties] = useState(true);
+  const [propertiesError, setPropertiesError] = useState('');
+  const [actionError, setActionError] = useState('');
+  const [isUpdatingViewing, setIsUpdatingViewing] = useState<string | null>(null);
+  useEffect(() => {
+    let isCurrent = true;
+    fetchOwnedProperties()
+      .then((ownedProperties) => {
+        if (isCurrent) setProperties(ownedProperties);
+      })
+      .catch((error: unknown) => {
+        if (isCurrent) {
+          setPropertiesError(error instanceof Error ? error.message : 'Could not load your properties.');
+        }
+      })
+      .finally(() => {
+        if (isCurrent) setIsLoadingProperties(false);
+      });
+    return () => {
+      isCurrent = false;
+    };
+  }, []);
+
+  const updateViewing = async (id: string, status: 'Confirmed' | 'Rejected') => {
+    setIsUpdatingViewing(id);
+    try {
+      await updateViewingRequest(id, status);
+      setActionError('');
+    } catch (error: unknown) {
+      setActionError(error instanceof Error ? error.message : 'Could not save this viewing update.');
+    } finally {
+      setIsUpdatingViewing(null);
+    }
+  };
+  const activeProperties = properties.filter((property) => property.status === 'Active').length;
+  const pendingViewings = viewings.filter((request) => request.status === 'Pending').length;
+  const unreadMessages = conversations.reduce((total, conversation) => total + conversation.unreadCount, 0);
+  const recentProperties = properties.slice(0, 3);
+  const recentViewings = viewings.slice(0, 3);
+  const name = session?.name || 'Provider';
+
   return (
-    <div className="provider-dashboard">
-
-      {/* Sidebar */}
-      <aside className="provider-sidebar">
-        <div className="provider-logo">
-          <h2>Rent<span>GM</span></h2>
-          <p>Property Management</p>
-        </div>
-
-        <div className="provider-profile">
-          <div className="provider-avatar">SJ</div>
-
-          <div>
-            <h4>Sarah Jallow</h4>
-            <p>Property Owner</p>
-          </div>
-        </div>
-
-        <nav className="provider-sidebar-nav">
-          <Link
-            to="/provider/dashboard"
-            className="provider-nav-item active"
-          >
-            <span>▦</span>
-            Dashboard
-          </Link>
-
-          <Link
-            to="/provider/properties"
-            className="provider-nav-item"
-          >
-            <span>⌂</span>
-            My Properties
-          </Link>
-
-          <Link
-            to="/provider/properties/add"
-            className="provider-nav-item"
-          >
-            <span>＋</span>
-            Add Property
-          </Link>
-
-          <Link
-            to="/provider/viewings"
-            className="provider-nav-item"
-          >
-            <span>◷</span>
-            Viewing Requests
-            <span className="provider-nav-badge">2</span>
-          </Link>
-
-          <Link
-            to="/provider/messages"
-            className="provider-nav-item"
-          >
-            <span>✉</span>
-            Messages
-            <span className="provider-nav-badge">3</span>
-          </Link>
-
-          <Link
-            to="/provider/profile"
-            className="provider-nav-item"
-          >
-            <span>◯</span>
-            Profile
-          </Link>
-        </nav>
-
-        <div className="provider-sidebar-bottom">
-          <Link to="/properties" className="provider-nav-item">
-            <span>←</span>
-            Browse Properties
-          </Link>
-
-          <button className="provider-signout">
-            <span>↪</span>
-            Sign Out
-          </button>
-        </div>
-      </aside>
-
-      {/* Main Content */}
       <main className="provider-main">
 
         {/* Header */}
         <header className="provider-header">
           <div>
             <p className="provider-breadcrumb">Dashboard</p>
-            <h1>Good morning, Sarah 👋</h1>
+            <h1>Good morning, {name.split(' ')[0]} 👋</h1>
             <p>
               Here's what's happening with your properties today.
             </p>
           </div>
 
           <div className="provider-header-actions">
-            <button className="provider-notification">
-              ♢
-              <span></span>
-            </button>
-
             <div className="provider-header-user">
-              <div className="provider-avatar small">SJ</div>
+              <div className="provider-avatar small">
+                {name.split(' ').map((part) => part[0]).join('').slice(0, 2)}
+              </div>
 
               <div>
-                <strong>Sarah Jallow</strong>
+                <strong>{name}</strong>
                 <span>Property Owner</span>
               </div>
             </div>
           </div>
         </header>
+        {propertiesError && <p className="provider-action-error" role="alert">{propertiesError}</p>}
+        {actionError && <p className="provider-action-error" role="alert">{actionError}</p>}
 
         {/* Stats */}
         <section className="provider-stats">
@@ -181,7 +90,7 @@ const ProviderDashboard = () => {
 
             <div>
               <span>Total Properties</span>
-              <strong>8</strong>
+              <strong>{properties.length}</strong>
               <small>All your listings</small>
             </div>
           </div>
@@ -191,7 +100,7 @@ const ProviderDashboard = () => {
 
             <div>
               <span>Active Listings</span>
-              <strong>6</strong>
+              <strong>{activeProperties}</strong>
               <small>Currently available</small>
             </div>
           </div>
@@ -201,7 +110,7 @@ const ProviderDashboard = () => {
 
             <div>
               <span>Pending Viewings</span>
-              <strong>2</strong>
+              <strong>{pendingViewings}</strong>
               <small>Need your attention</small>
             </div>
           </div>
@@ -211,7 +120,7 @@ const ProviderDashboard = () => {
 
             <div>
               <span>Unread Messages</span>
-              <strong>3</strong>
+              <strong>{unreadMessages}</strong>
               <small>From property seekers</small>
             </div>
           </div>
@@ -299,7 +208,8 @@ const ProviderDashboard = () => {
               <span>Action</span>
             </div>
 
-            {properties.map((property) => (
+            {isLoadingProperties && <p role="status">Loading your properties...</p>}
+            {recentProperties.map((property) => (
               <div
                 className="provider-property-row"
                 key={property.id}
@@ -307,12 +217,12 @@ const ProviderDashboard = () => {
                 <div className="provider-property-info">
 
                   <img
-                    src={property.image}
-                    alt={property.name}
+                    src={property.images[0]}
+                    alt={property.title}
                   />
 
                   <div>
-                    <strong>{property.name}</strong>
+                    <strong>{property.title}</strong>
                     <span>Property #{property.id}</span>
                   </div>
 
@@ -320,7 +230,7 @@ const ProviderDashboard = () => {
 
                 <span>{property.location}</span>
 
-                <strong>{property.rent}</strong>
+                <strong>D{property.price.toLocaleString()}</strong>
 
                 <span
                   className={`provider-status ${property.status.toLowerCase()}`}
@@ -336,6 +246,10 @@ const ProviderDashboard = () => {
                 </Link>
               </div>
             ))}
+
+            {recentProperties.length === 0 && !isLoadingProperties && (
+              <p>{propertiesError ? 'Your properties could not be loaded.' : 'You have not added a property yet.'}</p>
+            )}
 
           </div>
         </section>
@@ -356,26 +270,26 @@ const ProviderDashboard = () => {
 
           <div className="provider-viewing-list">
 
-            {viewingRequests.map((request) => (
+            {recentViewings.map((request) => (
               <div
                 className="provider-viewing-card"
                 key={request.id}
               >
 
                 <div className="provider-customer-avatar">
-                  {request.customer
-                    .split(' ')
-                    .map((name) => name[0])
-                    .join('')}
+                  {request.initials ?? 'CU'}
                 </div>
 
                 <div className="provider-viewing-info">
-                  <strong>{request.customer}</strong>
+                  <strong>{request.customer ?? 'Customer'}</strong>
 
                   <span>{request.property}</span>
 
                   <small>
-                    {request.date} · {request.time}
+                    {new Date(request.preferredAt).toLocaleString('en-GM', {
+                      dateStyle: 'medium',
+                      timeStyle: 'short',
+                    })}
                   </small>
                 </div>
 
@@ -387,11 +301,19 @@ const ProviderDashboard = () => {
 
                 {request.status === 'Pending' && (
                   <div className="provider-request-actions">
-                    <button className="provider-accept-btn">
-                      Accept
+                    <button
+                      className="provider-accept-btn"
+                      disabled={isUpdatingViewing === request.id}
+                      onClick={() => void updateViewing(request.id, 'Confirmed')}
+                    >
+                      {isUpdatingViewing === request.id ? 'Saving...' : 'Accept'}
                     </button>
 
-                    <button className="provider-reject-btn">
+                    <button
+                      className="provider-reject-btn"
+                      disabled={isUpdatingViewing === request.id}
+                      onClick={() => void updateViewing(request.id, 'Rejected')}
+                    >
                       Reject
                     </button>
                   </div>
@@ -406,11 +328,12 @@ const ProviderDashboard = () => {
               </div>
             ))}
 
+            {recentViewings.length === 0 && <p>No viewing requests yet.</p>}
+
           </div>
         </section>
 
       </main>
-    </div>
   );
 };
 

@@ -1,10 +1,13 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import AdminLayout from '../../components/admin/AdminLayout';
 import {
   type AdminProperty,
   type PropertyStatus,
 } from '../../data/adminDatabase';
-import { updateProviderDatabase, useProviderDatabase } from '../../data/providerDatabase';
+import {
+  fetchAdminProperties,
+  updateAdminPropertyStatus,
+} from '../../services/adminPropertiesApi';
 
 /*
   AdminProperties page
@@ -17,27 +20,37 @@ const formatPrice = (price: number) =>
   `D ${price.toLocaleString('en-GM')}`;
 
 const AdminProperties = () => {
-  const providerDatabase = useProviderDatabase();
-  const properties: AdminProperty[] = providerDatabase.properties.map((property) => ({
-    id: property.id,
-    title: property.title,
-    location: property.location,
-    type: property.type,
-    price: property.price,
-    bedrooms: property.bedrooms,
-    bathrooms: property.bathrooms,
-    owner: providerDatabase.profile.fullName,
-    ownerEmail: providerDatabase.profile.email,
-    submitted: 'Oct 21, 2026',
-    status: property.status,
-    description: property.description,
-  }));
+  const [properties, setProperties] = useState<AdminProperty[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const [loadAttempt, setLoadAttempt] = useState(0);
+  const [actionError, setActionError] = useState('');
+  const [updatingPropertyId, setUpdatingPropertyId] = useState<number | null>(null);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
   const [selectedProperty, setSelectedProperty] =
     useState<AdminProperty | null>(null);
 
-  // Filter published or pending listings by search text and current status selection.
+  useEffect(() => {
+    let isCurrent = true;
+    fetchAdminProperties()
+      .then((adminProperties) => {
+        if (isCurrent) setProperties(adminProperties);
+      })
+      .catch((error: unknown) => {
+        if (isCurrent) {
+          setLoadError(error instanceof Error ? error.message : 'Could not load property listings.');
+        }
+      })
+      .finally(() => {
+        if (isCurrent) setIsLoading(false);
+      });
+    return () => {
+      isCurrent = false;
+    };
+  }, [loadAttempt]);
+
+  // Keep search and status filters local to the already-scoped admin API result.
   const filteredProperties = useMemo(() => {
     const query = search.trim().toLowerCase();
 
@@ -63,23 +76,26 @@ const AdminProperties = () => {
     rejected: properties.filter((p) => p.status === 'Rejected').length,
   };
 
-  // Applies a new approval state to a listing and refreshes the selected detail view.
-  const updateStatus = (
+  // Persist status changes through the admin-only API before updating the UI.
+  const updateStatus = async (
     propertyId: number,
-    status: PropertyStatus,
-  ) => {
-    updateProviderDatabase((database) => ({
-      ...database,
-      properties: database.properties.map((property) =>
-        property.id === propertyId ? { ...property, status } : property,
-      ),
-    }));
-
-    setSelectedProperty((current) =>
-      current?.id === propertyId
-        ? { ...current, status }
-        : current,
-    );
+    status: Extract<PropertyStatus, 'Active' | 'Rejected' | 'Inactive'>,
+  ): Promise<void> => {
+    setUpdatingPropertyId(propertyId);
+    setActionError('');
+    try {
+      const updatedProperty = await updateAdminPropertyStatus(propertyId, status);
+      setProperties((current) => current.map((property) =>
+        property.id === propertyId ? updatedProperty : property
+      ));
+      setSelectedProperty((current) =>
+        current?.id === propertyId ? updatedProperty : current
+      );
+    } catch (error: unknown) {
+      setActionError(error instanceof Error ? error.message : 'Could not update this listing.');
+    } finally {
+      setUpdatingPropertyId(null);
+    }
   };
 
   const handleApprove = (property: AdminProperty) => {
@@ -91,7 +107,7 @@ const AdminProperties = () => {
       return;
     }
 
-    updateStatus(property.id, 'Active');
+    void updateStatus(property.id, 'Active');
   };
 
   const handleReject = (property: AdminProperty) => {
@@ -103,7 +119,7 @@ const AdminProperties = () => {
       return;
     }
 
-    updateStatus(property.id, 'Rejected');
+    void updateStatus(property.id, 'Rejected');
   };
 
   const handleDeactivate = (property: AdminProperty) => {
@@ -115,7 +131,7 @@ const AdminProperties = () => {
       return;
     }
 
-    updateStatus(property.id, 'Inactive');
+    void updateStatus(property.id, 'Inactive');
   };
 
   const resetFilters = () => {
@@ -220,6 +236,24 @@ const AdminProperties = () => {
             </div>
 
             <div className="admin-properties-table-wrap">
+              {loadError && (
+                <div className="admin-properties-empty" role="alert">
+                  <strong>Could not load property listings</strong>
+                  <p>{loadError}</p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsLoading(true);
+                      setLoadError('');
+                      setLoadAttempt((attempt) => attempt + 1);
+                    }}
+                  >
+                    Try again
+                  </button>
+                </div>
+              )}
+              {actionError && <p className="admin-property-demo-note" role="alert">{actionError}</p>}
+              {isLoading && <p role="status">Loading property listings...</p>}
               <table className="admin-properties-table">
                 <thead>
                   <tr>
@@ -233,7 +267,7 @@ const AdminProperties = () => {
                 </thead>
 
                 <tbody>
-                  {filteredProperties.map((property) => (
+                  {!isLoading && !loadError && filteredProperties.map((property) => (
                     <tr key={property.id}>
                       <td>
                         <div className="admin-property-name">
@@ -288,6 +322,7 @@ const AdminProperties = () => {
                               <button
                                 type="button"
                                 className="admin-property-approve"
+                                disabled={updatingPropertyId === property.id}
                                 onClick={() => handleApprove(property)}
                               >
                                 Approve
@@ -295,6 +330,7 @@ const AdminProperties = () => {
                               <button
                                 type="button"
                                 className="admin-property-reject"
+                                disabled={updatingPropertyId === property.id}
                                 onClick={() => handleReject(property)}
                               >
                                 Reject
@@ -306,6 +342,7 @@ const AdminProperties = () => {
                             <button
                               type="button"
                               className="admin-property-reject"
+                              disabled={updatingPropertyId === property.id}
                               onClick={() => handleDeactivate(property)}
                             >
                               Deactivate
@@ -316,6 +353,7 @@ const AdminProperties = () => {
                             <button
                               type="button"
                               className="admin-property-approve"
+                              disabled={updatingPropertyId === property.id}
                               onClick={() => handleApprove(property)}
                             >
                               Reactivate
@@ -326,6 +364,7 @@ const AdminProperties = () => {
                             <button
                               type="button"
                               className="admin-property-approve"
+                              disabled={updatingPropertyId === property.id}
                               onClick={() => handleApprove(property)}
                             >
                               Approve
@@ -336,7 +375,7 @@ const AdminProperties = () => {
                     </tr>
                   ))}
 
-                  {filteredProperties.length === 0 && (
+                  {!isLoading && !loadError && filteredProperties.length === 0 && (
                     <tr>
                       <td colSpan={6}>
                         <div className="admin-properties-empty">
@@ -360,8 +399,7 @@ const AdminProperties = () => {
           </section>
 
           <p className="admin-property-demo-note">
-            Property updates are saved in this browser only. They are
-            not shared with other devices or sent to a server.
+            Listings and moderation changes are stored in PostgreSQL. Approval publishes an active listing to customers.
           </p>
         </section>
 
@@ -462,6 +500,7 @@ const AdminProperties = () => {
                   <button
                     type="button"
                     className="admin-property-reject"
+                    disabled={updatingPropertyId === selectedProperty.id}
                     onClick={() => handleReject(selectedProperty)}
                   >
                     Reject
@@ -469,6 +508,7 @@ const AdminProperties = () => {
                   <button
                     type="button"
                     className="admin-property-approve"
+                    disabled={updatingPropertyId === selectedProperty.id}
                     onClick={() => handleApprove(selectedProperty)}
                   >
                     Approve Listing
@@ -480,6 +520,7 @@ const AdminProperties = () => {
                 <button
                   type="button"
                   className="admin-property-reject"
+                  disabled={updatingPropertyId === selectedProperty.id}
                   onClick={() => handleDeactivate(selectedProperty)}
                 >
                   Deactivate Listing
@@ -491,6 +532,7 @@ const AdminProperties = () => {
                 <button
                   type="button"
                   className="admin-property-approve"
+                  disabled={updatingPropertyId === selectedProperty.id}
                   onClick={() => handleApprove(selectedProperty)}
                 >
                   Approve / Reactivate

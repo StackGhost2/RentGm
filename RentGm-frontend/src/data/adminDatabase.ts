@@ -13,7 +13,7 @@ export type ReportReason =
   | 'Other';
 
 export interface AdminUser {
-  id: number;
+  id: string;
   name: string;
   email: string;
   phone: string;
@@ -39,7 +39,7 @@ export interface AdminProperty {
 }
 
 export interface AdminVerification {
-  id: number;
+  id: string;
   propertyTitle: string;
   location: string;
   ownerName: string;
@@ -54,7 +54,7 @@ export interface AdminVerification {
 }
 
 export interface AdminReport {
-  id: number;
+  id: string;
   reference: string;
   propertyTitle: string;
   location: string;

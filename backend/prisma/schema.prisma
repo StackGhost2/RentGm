@@ -7,8 +7,99 @@ datasource db {
   provider = "postgresql"
 }
 
+enum UserRole {
+  CUSTOMER
+  PROVIDER
+  ADMIN
+}
+
+enum ViewingStatus {
+  PENDING
+  CONFIRMED
+  COMPLETED
+  REJECTED
+  CANCELLED
+}
+
+enum UserAccountStatus {
+  ACTIVE
+  PENDING
+  SUSPENDED
+}
+
+enum VerificationStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
+enum ReportReason {
+  SUSPECTED_SCAM
+  INCORRECT_INFORMATION
+  DUPLICATE_LISTING
+  INAPPROPRIATE_CONTENT
+  OTHER
+}
+
+enum ReportStatus {
+  OPEN
+  INVESTIGATING
+  RESOLVED
+  DISMISSED
+}
+
+model User {
+  id           String        @id @default(cuid())
+  fullName     String
+  email        String        @unique
+  phone        String?
+  location     String        @default("")
+  bio          String        @default("")
+  passwordHash String
+  role         UserRole      @default(CUSTOMER)
+  accountStatus UserAccountStatus @default(ACTIVE)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  sessions     UserSession[]
+  passwordResetTokens PasswordResetToken[]
+  savedProperties SavedProperty[]
+  ownedProperties Property[]      @relation("PropertyOwner")
+  viewingRequests ViewingRequest[] @relation("ViewingCustomer")
+  customerConversations Conversation[] @relation("ConversationCustomer")
+  providerConversations Conversation[] @relation("ConversationProvider")
+  sentMessages Message[]           @relation("MessageSender")
+  verifications Verification[]
+  submittedReports Report[] @relation("ReportReporter")
+
+  @@index([role, id])
+}
+
+model UserSession {
+  id        String   @id @default(cuid())
+  // Store only a digest so a database read cannot directly recover a usable cookie.
+  tokenHash String   @unique
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  // Removing an account also revokes all of its sessions.
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+}
+
+model PasswordResetToken {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+}
+
 model Property {
-  id          Int      @id
+  id          Int      @id @default(autoincrement())
   title       String
   description String
   type        String
@@ -24,7 +115,113 @@ model Property {
   status      String   @default("Pending")
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+  savedBy     SavedProperty[]
+  ownerId     String?
+  owner       User?    @relation("PropertyOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  viewings    ViewingRequest[]
+  conversations Conversation[]
+  verifications Verification[]
+  reports       Report[]
 
   @@index([status, id])
   @@index([location])
+  @@index([ownerId, status])
+}
+
+model Conversation {
+  id                   String   @id @default(cuid())
+  customerId           String
+  providerId           String
+  propertyId           Int
+  customerLastReadAt   DateTime?
+  providerLastReadAt   DateTime?
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+  customer             User     @relation("ConversationCustomer", fields: [customerId], references: [id], onDelete: Cascade)
+  provider             User     @relation("ConversationProvider", fields: [providerId], references: [id], onDelete: Cascade)
+  property             Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  messages             Message[]
+
+  @@unique([customerId, propertyId])
+  @@index([customerId, updatedAt])
+  @@index([providerId, updatedAt])
+}
+
+model Message {
+  id             String       @id @default(cuid())
+  conversationId String
+  senderId       String
+  body           String
+  createdAt      DateTime     @default(now())
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender         User         @relation("MessageSender", fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt])
+  @@index([senderId, createdAt])
+}
+
+model Verification {
+  id            String             @id @default(cuid())
+  reference     String             @unique
+  providerId    String?
+  propertyId    Int?
+  documents     String[]
+  status        VerificationStatus @default(PENDING)
+  notes         String             @default("")
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+  provider      User?              @relation(fields: [providerId], references: [id], onDelete: SetNull)
+  property      Property?          @relation(fields: [propertyId], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@index([providerId, createdAt])
+}
+
+model Report {
+  id               String       @id @default(cuid())
+  reference        String       @unique
+  propertyId       Int?
+  reporterId       String?
+  reporterName     String
+  reporterEmail    String
+  reportedUserName String
+  reason           ReportReason
+  description      String
+  status           ReportStatus @default(OPEN)
+  adminNote        String       @default("")
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+  property         Property?    @relation(fields: [propertyId], references: [id], onDelete: SetNull)
+  reporter         User?        @relation("ReportReporter", fields: [reporterId], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@index([propertyId, createdAt])
+}
+
+model SavedProperty {
+  id         String   @id @default(cuid())
+  userId     String
+  propertyId Int
+  createdAt  DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, propertyId])
+  @@index([userId, createdAt])
+}
+
+model ViewingRequest {
+  id          String        @id @default(cuid())
+  customerId  String
+  propertyId  Int
+  preferredAt DateTime
+  message     String        @default("")
+  status      ViewingStatus @default(PENDING)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  customer    User          @relation("ViewingCustomer", fields: [customerId], references: [id], onDelete: Cascade)
+  property    Property      @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  @@index([customerId, status, preferredAt])
+  @@index([propertyId, status, preferredAt])
 }

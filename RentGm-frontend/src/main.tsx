@@ -2,13 +2,25 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 
 import App from "./App";
+import { initializeAccountData } from "./data/initializeAccountData";
+import {
+  getDemoSessionSnapshot,
+  initializeDemoSession,
+} from "./data/demoSession";
 import "./styles/global.css";
 
-// This is the app entry point.
-// It finds the root div in index.html and mounts the React app into it.
-ReactDOM.createRoot(document.getElementById("root")!).render(
+const root = ReactDOM.createRoot(document.getElementById("root")!);
+
+const preloadAccountData = async () => {
+  await initializeDemoSession();
+  const session = getDemoSessionSnapshot();
+  if (!session) return;
+  await initializeAccountData(session);
+};
+
+root.render(
   <React.StrictMode>
-    {/* StrictMode helps catch React development warnings and unsafe code patterns */}
     <App />
   </React.StrictMode>,
 );
+void preloadAccountData();

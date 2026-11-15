@@ -2,7 +2,6 @@ import { useSyncExternalStore } from 'react';
 import { loadJsonDatabase, saveJsonDatabase } from './jsonDatabaseApi';
 
 export interface CustomerDatabase {
-  savedPropertyIds: number[];
   profile: {
     fullName: string;
     email: string;
@@ -14,21 +13,20 @@ export interface CustomerDatabase {
 const isCustomerDatabase = (value: unknown): value is CustomerDatabase => {
   if (typeof value !== 'object' || value === null) return false;
   const data = value as Partial<CustomerDatabase>;
-  return Array.isArray(data.savedPropertyIds) &&
-    typeof data.profile === 'object' &&
+  return typeof data.profile === 'object' &&
     data.profile !== null;
 };
 
 let currentDatabase: CustomerDatabase = {
-  savedPropertyIds: [],
   profile: { fullName: '', email: '', phone: '', location: '' },
 };
 
 export const initializeCustomerDatabase = async (): Promise<void> => {
-  currentDatabase = await loadJsonDatabase(
+  const database = await loadJsonDatabase(
     'customerDatabase',
     isCustomerDatabase,
   );
+  currentDatabase = { profile: database.profile };
 };
 
 export const getCustomerDatabaseSnapshot = (): CustomerDatabase => currentDatabase;

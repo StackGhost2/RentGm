@@ -88,6 +88,10 @@
   font-weight: 800;
 }
 
+.auth-logo .rentgm-logo {
+  color: currentColor;
+}
+
 .auth-logo-icon {
   width: 34px;
   height: 34px;
@@ -436,6 +440,27 @@
   font-weight: 700;
 }
 
+.auth-success {
+  padding: 12px 14px;
+  border: 1px solid #bbf7d0;
+  border-radius: 8px;
+  background: #f0fdf4;
+  color: #166534;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.auth-error {
+  color: #b91c1c;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.auth-submit-button:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
 .auth-mobile-logo {
   display: none;
 }
@@ -465,6 +490,10 @@
 
   .auth-mobile-logo .auth-logo {
     color: var(--primary);
+  }
+
+  .auth-mobile-logo .rentgm-logo-mark {
+    background: var(--primary);
   }
 
   .auth-mobile-logo .auth-logo-icon {

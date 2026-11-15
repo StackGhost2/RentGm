@@ -403,6 +403,109 @@
   gap: 5px;
 }
 
+.home-about-section {
+  padding: 82px 0;
+  background: #fff;
+  text-align: left;
+  scroll-margin-top: 20px;
+}
+
+.home-about-grid {
+  display: grid;
+  grid-template-columns: 1.05fr 0.95fr;
+  align-items: center;
+  gap: 64px;
+}
+
+.home-about-intro h2 {
+  max-width: 600px;
+  margin: 0 0 18px;
+  color: var(--text-primary);
+  font-size: clamp(29px, 3.5vw, 42px);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1.15;
+}
+
+.home-about-intro > p {
+  max-width: 610px;
+  margin-top: 12px;
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 1.8;
+}
+
+.home-about-contact {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 24px;
+  padding: 12px 17px;
+  border-radius: var(--radius-md);
+  background: #16834b;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.home-about-contact:hover {
+  transform: translateY(-2px);
+  background: #116b3d;
+}
+
+.home-founder-card {
+  display: grid;
+  grid-template-columns: 68px minmax(0, 1fr);
+  align-items: start;
+  gap: 20px;
+  padding: 32px;
+  border: 1px solid #e4ebf5;
+  border-radius: var(--radius-xl);
+  background:
+    radial-gradient(ellipse at 100% 0, rgba(18, 100, 232, 0.1), transparent 40%),
+    #f7faff;
+  box-shadow: var(--shadow-md);
+}
+
+.home-founder-mark {
+  display: grid;
+  width: 64px;
+  height: 64px;
+  place-items: center;
+  border-radius: 20px;
+  background: linear-gradient(145deg, #1264e8, #54a0ff);
+  color: #fff;
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.home-founder-label {
+  color: var(--primary);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.home-founder-card h3 {
+  margin: 5px 0 12px;
+  color: var(--text-primary);
+  font-size: 23px;
+}
+
+.home-founder-card p {
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.8;
+}
+
+.home-founder-card .home-founder-signoff {
+  margin-top: 16px;
+  color: var(--primary);
+  font-weight: 700;
+}
+
 /* =========================
    RESPONSIVE
 ========================= */
@@ -477,6 +580,20 @@
 
   .property-grid {
     grid-template-columns: 1fr;
+  }
+
+  .home-about-section {
+    padding: 58px 0;
+  }
+
+  .home-about-grid {
+    grid-template-columns: 1fr;
+    gap: 32px;
+  }
+
+  .home-founder-card {
+    grid-template-columns: 1fr;
+    padding: 24px;
   }
 
   .property-image-wrapper {

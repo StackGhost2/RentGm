@@ -1,77 +1,46 @@
 import { Link } from 'react-router-dom';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import type { ProviderProperty } from '../../data/providerDatabase';
+import {
+  deleteOwnedProperty,
+  fetchOwnedProperties,
+  updateOwnedPropertyStatus,
+} from '../../services/propertiesApi';
+import { submitPropertyVerification } from '../../services/adminApi';
 import './Provider.css';
 
-const properties = [
-  {
-    id: 1,
-    name: 'Modern 2 Bedroom Apartment',
-    location: 'Kotu, Kanifing',
-    rent: 'D12,000',
-    type: 'Apartment',
-    bedrooms: 2,
-    bathrooms: 2,
-    status: 'Active',
-    image:
-      'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=600&q=80',
-  },
-  {
-    id: 2,
-    name: 'Spacious Family House',
-    location: 'Serrekunda',
-    rent: 'D18,000',
-    type: 'House',
-    bedrooms: 4,
-    bathrooms: 3,
-    status: 'Active',
-    image:
-      'https://images.unsplash.com/photo-1564013799919-ab600027ffc6?auto=format&fit=crop&w=600&q=80',
-  },
-  {
-    id: 3,
-    name: 'Sea View Apartment',
-    location: 'Kotu',
-    rent: 'D16,000',
-    type: 'Apartment',
-    bedrooms: 2,
-    bathrooms: 2,
-    status: 'Pending',
-    image:
-      'https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&w=600&q=80',
-  },
-  {
-    id: 4,
-    name: 'Luxury 3 Bedroom House',
-    location: 'Kololi',
-    rent: 'D22,000',
-    type: 'House',
-    bedrooms: 3,
-    bathrooms: 3,
-    status: 'Rented',
-    image:
-      'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=600&q=80',
-  },
-  {
-    id: 5,
-    name: 'Affordable Studio Apartment',
-    location: 'Bakau',
-    rent: 'D7,500',
-    type: 'Apartment',
-    bedrooms: 1,
-    bathrooms: 1,
-    status: 'Inactive',
-    image:
-      'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=600&q=80',
-  },
-];
-
 const ProviderProperties = () => {
+  const [properties, setProperties] = useState<ProviderProperty[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
+  const [actionError, setActionError] = useState('');
+  const [verificationPropertyId, setVerificationPropertyId] = useState<number | null>(null);
+  const [verificationDocuments, setVerificationDocuments] = useState('');
+  const [isSubmittingVerification, setIsSubmittingVerification] = useState(false);
+
+  useEffect(() => {
+    let isCurrent = true;
+    fetchOwnedProperties()
+      .then((ownedProperties) => {
+        if (isCurrent) setProperties(ownedProperties);
+      })
+      .catch((error: unknown) => {
+        if (isCurrent) {
+          setActionError(error instanceof Error ? error.message : 'Could not load your properties.');
+        }
+      })
+      .finally(() => {
+        if (isCurrent) setIsLoading(false);
+      });
+    return () => {
+      isCurrent = false;
+    };
+  }, []);
 
   const filteredProperties = properties.filter((property) => {
     const matchesSearch =
-      property.name.toLowerCase().includes(search.toLowerCase()) ||
+      property.title.toLowerCase().includes(search.toLowerCase()) ||
       property.location.toLowerCase().includes(search.toLowerCase());
 
     const matchesStatus =
@@ -81,27 +50,75 @@ const ProviderProperties = () => {
     return matchesSearch && matchesStatus;
   });
 
-  const handleDeactivate = (propertyName: string) => {
+  const handleDeactivate = async (propertyId: number, propertyName: string) => {
     const confirmed = window.confirm(
       `Are you sure you want to deactivate "${propertyName}"?`
     );
 
     if (confirmed) {
-      alert('Property deactivated successfully.');
+      try {
+        const updated = await updateOwnedPropertyStatus(propertyId, 'Inactive');
+        setProperties((current) => current.map((property) =>
+          property.id === propertyId ? updated : property
+        ));
+        setActionError('');
+      } catch (error: unknown) {
+        setActionError(error instanceof Error ? error.message : 'Could not deactivate this property.');
+      }
     }
   };
 
-  const handleDelete = (propertyName: string) => {
+  const handleReactivate = async (propertyId: number) => {
+    try {
+      const updated = await updateOwnedPropertyStatus(propertyId, 'Pending');
+      setProperties((current) => current.map((property) =>
+        property.id === propertyId ? updated : property
+      ));
+      setActionError('');
+    } catch (error: unknown) {
+      setActionError(error instanceof Error ? error.message : 'Could not resubmit this property.');
+    }
+  };
+
+  const handleDelete = async (propertyId: number, propertyName: string) => {
     const confirmed = window.confirm(
-      `Are you sure you want to permanently delete "${propertyName}"?`
+      `Remove "${propertyName}" from your property list? Its listing history will be retained.`
     );
 
     if (confirmed) {
-      alert('Property deleted successfully.');
+      try {
+        await deleteOwnedProperty(propertyId);
+        setProperties((current) => current.filter((property) => property.id !== propertyId));
+        setActionError('');
+      } catch (error: unknown) {
+        setActionError(error instanceof Error ? error.message : 'Could not remove this property.');
+      }
+    }
+  };
+
+  const handleSubmitVerification = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (verificationPropertyId === null || isSubmittingVerification) return;
+    const documents = verificationDocuments.split(',').map((item) => item.trim()).filter(Boolean);
+    if (documents.length === 0) {
+      setActionError('Add at least one document label.');
+      return;
+    }
+    setIsSubmittingVerification(true);
+    try {
+      await submitPropertyVerification(verificationPropertyId, documents);
+      setActionError('Verification request submitted. Documents are labels only; uploads are not supported yet.');
+      setVerificationPropertyId(null);
+      setVerificationDocuments('');
+    } catch (error: unknown) {
+      setActionError(error instanceof Error ? error.message : 'Could not submit verification.');
+    } finally {
+      setIsSubmittingVerification(false);
     }
   };
 
   return (
+    <main className="provider-main">
     <div className="provider-page">
 
       {/* Header */}
@@ -131,28 +148,29 @@ const ProviderProperties = () => {
 
         <div>
           <span>Total Properties</span>
-          <strong>5</strong>
+          <strong>{properties.length}</strong>
         </div>
 
         <div>
           <span>Active</span>
-          <strong>2</strong>
+          <strong>{properties.filter((property) => property.status === 'Active').length}</strong>
         </div>
 
         <div>
           <span>Pending</span>
-          <strong>1</strong>
+          <strong>{properties.filter((property) => property.status === 'Pending').length}</strong>
         </div>
 
         <div>
           <span>Rented</span>
-          <strong>1</strong>
+          <strong>{properties.filter((property) => property.status === 'Rented').length}</strong>
         </div>
 
       </div>
 
       {/* Filters */}
       <section className="provider-properties-container">
+        {actionError && <p className="provider-action-error" role="alert">{actionError}</p>}
 
         <div className="provider-property-toolbar">
 
@@ -174,6 +192,7 @@ const ProviderProperties = () => {
             <option value="All">All Properties</option>
             <option value="Active">Active</option>
             <option value="Pending">Pending</option>
+            <option value="Rejected">Rejected</option>
             <option value="Rented">Rented</option>
             <option value="Inactive">Inactive</option>
           </select>
@@ -181,9 +200,11 @@ const ProviderProperties = () => {
         </div>
 
         {/* Property Grid */}
+        {isLoading && <p role="status">Loading your properties...</p>}
+
         <div className="provider-property-grid">
 
-          {filteredProperties.map((property) => (
+          {!isLoading && filteredProperties.map((property) => (
             <article
               className="provider-property-card"
               key={property.id}
@@ -192,8 +213,8 @@ const ProviderProperties = () => {
               <div className="provider-property-image">
 
                 <img
-                  src={property.image}
-                  alt={property.name}
+                  src={property.images[0]}
+                  alt={property.title}
                 />
 
                 <span
@@ -211,13 +232,13 @@ const ProviderProperties = () => {
               <div className="provider-property-card-body">
 
                 <div className="provider-property-heading">
-                  <h3>{property.name}</h3>
+                  <h3>{property.title}</h3>
 
                   <p>{property.location}</p>
                 </div>
 
                 <strong className="provider-property-price">
-                  {property.rent}
+                  D{property.price.toLocaleString()}
                   <span>/month</span>
                 </strong>
 
@@ -257,23 +278,70 @@ const ProviderProperties = () => {
                     <button
                       className="provider-warning-btn"
                       onClick={() =>
-                        handleDeactivate(property.name)
+                        void handleDeactivate(property.id, property.title)
                       }
                     >
                       Deactivate
                     </button>
                   )}
+                  {property.status === 'Inactive' && (
+                    <button
+                      className="provider-outline-btn"
+                      onClick={() => void handleReactivate(property.id)}
+                    >
+                      Resubmit for review
+                    </button>
+                  )}
+                  {property.status === 'Rejected' && (
+                    <button
+                      className="provider-outline-btn"
+                      onClick={() => void handleReactivate(property.id)}
+                    >
+                      Resubmit for review
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    className="provider-outline-btn"
+                    onClick={() => {
+                      setVerificationPropertyId((current) => current === property.id ? null : property.id);
+                      setVerificationDocuments('');
+                    }}
+                  >
+                    Request verification
+                  </button>
 
                   <button
                     className="provider-delete-btn"
                     onClick={() =>
-                      handleDelete(property.name)
+                      void handleDelete(property.id, property.title)
                     }
                   >
                     Delete
                   </button>
 
                 </div>
+
+                {verificationPropertyId === property.id && (
+                  <form className="provider-verification-form" onSubmit={(event) => void handleSubmitVerification(event)}>
+                    <label htmlFor={`verification-documents-${property.id}`}>
+                      Document labels (comma-separated)
+                    </label>
+                    <input
+                      id={`verification-documents-${property.id}`}
+                      required
+                      maxLength={1200}
+                      value={verificationDocuments}
+                      onChange={(event) => setVerificationDocuments(event.target.value)}
+                      placeholder="Ownership certificate, ID"
+                    />
+                    <button type="submit" className="provider-primary-btn" disabled={isSubmittingVerification}>
+                      {isSubmittingVerification ? 'Submitting...' : 'Submit for review'}
+                    </button>
+                    <small>Labels only for now; document uploads are not yet available.</small>
+                  </form>
+                )}
 
               </div>
 
@@ -283,7 +351,7 @@ const ProviderProperties = () => {
         </div>
 
         {/* Empty State */}
-        {filteredProperties.length === 0 && (
+        {!isLoading && filteredProperties.length === 0 && (
           <div className="provider-empty-state">
             <div>⌂</div>
 
@@ -297,6 +365,7 @@ const ProviderProperties = () => {
 
       </section>
     </div>
+    </main>
   );
 };
 

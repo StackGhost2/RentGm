@@ -1,67 +1,78 @@
 import { useSyncExternalStore } from 'react';
+import { fetchCurrentUser, logoutFromServer } from '../services/authApi';
+import { clearConversations } from './conversations';
+import { clearSavedProperties } from './savedProperties';
+import { clearViewings } from './viewings';
 
 export type PortalRole = 'customer' | 'provider' | 'admin';
 
 export interface DemoSession {
+  id: string;
   name: string;
   email: string;
   role: PortalRole;
 }
 
-const STORAGE_KEY = 'rentgm-demo-session';
+let currentSession: DemoSession | null = null;
+let sessionInitializationError = '';
+let isSessionInitialized = false;
 
-const readSession = (): DemoSession | null => {
-  const value = window.localStorage.getItem(STORAGE_KEY);
-  if (!value) return null;
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(value);
-  } catch (error) {
-    throw new Error('Saved session is not valid JSON.', { cause: error });
-  }
-  if (
-    typeof parsed !== 'object' ||
-    parsed === null ||
-    !('role' in parsed) ||
-    !('name' in parsed) ||
-    !('email' in parsed) ||
-    !['customer', 'provider', 'admin'].includes(String(parsed.role)) ||
-    typeof parsed.name !== 'string' ||
-    typeof parsed.email !== 'string'
-  ) {
-    throw new Error('Saved session has an invalid structure.');
-  }
-  return parsed as DemoSession;
+const notifySessionChange = () => {
+  window.dispatchEvent(new Event('rentgm-demo-session-change'));
 };
 
-let currentSession = readSession();
+export const initializeDemoSession = async (): Promise<void> => {
+  try {
+    currentSession = await fetchCurrentUser();
+    sessionInitializationError = '';
+  } catch (error: unknown) {
+    currentSession = null;
+    sessionInitializationError = error instanceof Error
+      ? error.message
+      : 'Could not verify your RentGM session.';
+  } finally {
+    isSessionInitialized = true;
+  }
+  notifySessionChange();
+};
 
 export const getDemoSessionSnapshot = (): DemoSession | null => currentSession;
+export const getDemoSessionInitializationError = (): string => sessionInitializationError;
+export const getDemoSessionInitializedSnapshot = (): boolean => isSessionInitialized;
 
 export const subscribeToDemoSession = (listener: () => void) => {
-  const handleStorage = (event: StorageEvent) => {
-    if (event.key !== STORAGE_KEY && event.key !== null) return;
-    currentSession = readSession();
-    listener();
-  };
-  window.addEventListener('storage', handleStorage);
   window.addEventListener('rentgm-demo-session-change', listener);
   return () => {
-    window.removeEventListener('storage', handleStorage);
     window.removeEventListener('rentgm-demo-session-change', listener);
   };
 };
 
 export const setDemoSession = (session: DemoSession): void => {
-  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(session));
   currentSession = session;
-  window.dispatchEvent(new Event('rentgm-demo-session-change'));
+  sessionInitializationError = '';
+  isSessionInitialized = true;
+  notifySessionChange();
+};
+
+export const updateDemoSessionProfile = (profile: Pick<DemoSession, 'name' | 'email'>): void => {
+  if (!currentSession) return;
+  currentSession = { ...currentSession, ...profile };
+  notifySessionChange();
 };
 
 export const clearDemoSession = (): void => {
-  window.localStorage.removeItem(STORAGE_KEY);
   currentSession = null;
-  window.dispatchEvent(new Event('rentgm-demo-session-change'));
+  sessionInitializationError = '';
+  isSessionInitialized = true;
+  clearConversations();
+  clearSavedProperties();
+  clearViewings();
+  notifySessionChange();
+  // Keep the UI responsive while the server revokes the cookie-backed session.
+  void logoutFromServer().catch((error: unknown) => {
+    const message = error instanceof Error ? error.message : 'Could not end the session.';
+    window.dispatchEvent(new CustomEvent('rentgm-api-error', { detail: message }));
+  });
 };
 
 export const useDemoSession = (): DemoSession | null =>
@@ -69,4 +80,18 @@ export const useDemoSession = (): DemoSession | null =>
     subscribeToDemoSession,
     getDemoSessionSnapshot,
     getDemoSessionSnapshot,
+  );
+
+export const useDemoSessionInitializationError = (): string =>
+  useSyncExternalStore(
+    subscribeToDemoSession,
+    getDemoSessionInitializationError,
+    getDemoSessionInitializationError,
+  );
+
+export const useDemoSessionInitialized = (): boolean =>
+  useSyncExternalStore(
+    subscribeToDemoSession,
+    getDemoSessionInitializedSnapshot,
+    getDemoSessionInitializedSnapshot,
   );

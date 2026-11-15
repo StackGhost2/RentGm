@@ -1,7 +1,7 @@
 import { Heart, Menu, Search } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import RentGMLogo from '../common/RentGMLogo';
-import { useCustomerDatabase } from '../../data/customerDatabase';
+import { useDemoSession } from '../../data/demoSession';
 
 interface CustomerTopbarProps {
   isSidebarOpen: boolean;
@@ -12,8 +12,8 @@ const CustomerTopbar = ({
   isSidebarOpen,
   onToggleSidebar,
 }: CustomerTopbarProps) => {
-  const { profile } = useCustomerDatabase();
-  const initials = profile.fullName.split(' ').map((part) => part[0]).join('').slice(0, 2);
+  const session = useDemoSession();
+  const initials = (session?.name ?? '').split(' ').map((part) => part[0]).join('').slice(0, 2);
 
   return (
     <header className="customer-topbar">

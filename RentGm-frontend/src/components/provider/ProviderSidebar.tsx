@@ -7,8 +7,9 @@ import {
   UserRound,
 } from 'lucide-react';
 import { NavLink, Link } from 'react-router-dom';
-import { useProviderDatabase } from '../../data/providerDatabase';
-import { clearDemoSession } from '../../data/demoSession';
+import { clearDemoSession, useDemoSession } from '../../data/demoSession';
+import { useConversations } from '../../data/conversations';
+import { useViewings } from '../../data/viewings';
 
 const providerLinks = [
   { label: 'Dashboard', path: '/provider/dashboard', icon: Home, end: true },
@@ -20,10 +21,12 @@ const providerLinks = [
 ];
 
 function ProviderSidebar() {
-  const { profile, viewings, conversations } = useProviderDatabase();
-  const name = profile.fullName;
+  const session = useDemoSession();
+  const viewings = useViewings();
+  const conversations = useConversations();
+  const name = session?.name ?? 'Provider';
   const pendingViewings = viewings.filter((viewing) => viewing.status === 'Pending').length;
-  const unreadMessages = conversations.reduce((total, conversation) => total + conversation.unread, 0);
+  const unreadMessages = conversations.reduce((total, conversation) => total + conversation.unreadCount, 0);
   const initials = name.split(' ').map((part) => part[0]).join('').slice(0, 2);
 
   return (
@@ -61,7 +64,7 @@ function ProviderSidebar() {
           <div className="provider-avatar">{initials}</div>
           <div>
             <h3>{name}</h3>
-            <span>{profile.accountType}</span>
+            <span>Property Owner</span>
           </div>
         </Link>
         <button type="button" className="provider-signout" onClick={() => {

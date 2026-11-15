@@ -1,21 +1,45 @@
 import "./App.css";
-import { BrowserRouter } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { BrowserRouter, useLocation } from "react-router-dom";
 import Navbar from "./components/layout/Navbar";
+import SiteFooter from "./components/layout/SiteFooter";
 import AppRoutes from "./routes/AppRoutes";
 
-// This file is the top-level app shell.
-// It wraps the whole app in BrowserRouter so React Router can manage page URLs.
-// The Navbar appears on every page, and AppRoutes decides which page component to render.
+const AppContent = () => {
+  const { pathname } = useLocation();
+  const [apiError, setApiError] = useState('');
+  const isPortalPage =
+    /^\/(customer|admin|provider|dashboard)(\/|$)/.test(pathname) ||
+    /^\/(login|register)(\/|$)/.test(pathname);
+
+  useEffect(() => {
+    const handleApiError = (event: Event) => {
+      if (event instanceof CustomEvent && typeof event.detail === 'string') {
+        setApiError(event.detail);
+      }
+    };
+    window.addEventListener('rentgm-api-error', handleApiError);
+    return () => window.removeEventListener('rentgm-api-error', handleApiError);
+  }, []);
+
+  return (
+    <>
+      {apiError && (
+        <p role="alert" style={{ position: 'fixed', zIndex: 1000, bottom: 16, left: 16, maxWidth: 480, padding: 16, background: '#fff', color: '#9b1c1c', border: '1px solid #9b1c1c', borderRadius: 8 }}>
+          {apiError} Some account data may be unavailable. Check your connection and try again.
+        </p>
+      )}
+      {!isPortalPage && <Navbar />}
+      <AppRoutes />
+      {!isPortalPage && <SiteFooter />}
+    </>
+  );
+};
 
 function App() {
-  
   return (
     <BrowserRouter>
-      {/* Shows the navigation bar at the top of every page */}
-      <Navbar />
-
-      {/* Displays the correct page based on the current URL */}
-      <AppRoutes />
+      <AppContent />
     </BrowserRouter>
   );
 }

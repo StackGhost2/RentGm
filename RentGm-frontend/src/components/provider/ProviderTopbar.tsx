@@ -1,7 +1,7 @@
 import { Menu } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import RentGMLogo from '../common/RentGMLogo';
-import { useProviderDatabase } from '../../data/providerDatabase';
+import { useDemoSession } from '../../data/demoSession';
 
 interface ProviderTopbarProps {
   isSidebarOpen: boolean;
@@ -12,8 +12,8 @@ function ProviderTopbar({
   isSidebarOpen,
   onToggleSidebar,
 }: ProviderTopbarProps) {
-  const { profile } = useProviderDatabase();
-  const name = profile.fullName;
+  const session = useDemoSession();
+  const name = session?.name ?? 'Provider';
 
   return (
     <header className="provider-topbar">

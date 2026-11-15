@@ -1,10 +1,18 @@
-import { Routes, Route } from "react-router-dom";
+import { Navigate, Outlet, Route, Routes } from "react-router-dom";
 
 import Home from "../pages/Home/Home";
 import Properties from "../pages/Properties/Properties";
 import PropertyDetails from "../pages/PropertyDetails/PropertyDetails";
 import Login from "../pages/Auth/Login";
 import Register from "../pages/Auth/Register";
+import ForgotPassword from "../pages/Auth/ForgotPassword";
+import ResetPassword from "../pages/Auth/ResetPassword";
+import AdminDashboard from "../pages/Admin/AdminDashboard";
+import AdminProperties from "../pages/Admin/AdminProperties";
+import AdminReports from "../pages/Admin/AdminReports";
+import AdminUsers from "../pages/Admin/AdminUsers";
+import AdminVerification from "../pages/Admin/AdminVerification";
+import CustomerLayout from "../components/customer/CustomerLayout";
 import Dashboard from "../pages/Customer/Dashboard";
 import SavedProperties from "../pages/Customer/SavedProperties";
 import ViewingRequests from "../pages/Customer/ViewingRequests";
@@ -13,48 +21,77 @@ import ProfileSettings from "../pages/Customer/ProfileSettings";
 import ProviderDashboard from "../pages/Provider/ProviderDashboard";
 import ProviderProperties from "../pages/Provider/ProviderProperties";
 import AddProperty from "../pages/Provider/Addproperty";
-import ProviderMessages from '../pages/Provider/ProviderMessages';import ProviderViewings from "../pages/Provider/ProviderViewings";
-import ProviderProfile from '../pages/Provider/ProviderProfile';
+import ProviderMessages from "../pages/Provider/ProviderMessages";
+import ProviderViewings from "../pages/Provider/ProviderViewings";
+import ProviderProfile from "../pages/Provider/ProviderProfile";
+import ProviderLayout from "../components/provider/ProviderLayout";
+import RequireRole from "../components/common/RequireRole";
 
-// This component defines the app's URL routes.
-// Each Route matches a path and renders a specific component or placeholder page.
+const CustomerAccess = () => (
+  <RequireRole role="customer">
+    <CustomerLayout />
+  </RequireRole>
+);
+
+const ProviderAccess = () => (
+  <RequireRole role="provider">
+    <ProviderLayout />
+  </RequireRole>
+);
+
+const AdminAccess = () => (
+  <RequireRole role="admin">
+    <Outlet />
+  </RequireRole>
+);
+
 const AppRoutes = () => {
   return (
     <Routes>
-      {/* Home page for the main landing page */}
+      {/* Public pages: available without a customer, admin, or provider portal layout. */}
       <Route path="/" element={<Home />} />
-
-      {/* Properties page placeholder */}
       <Route path="/properties" element={<Properties />} />
-
       <Route path="/properties/:id" element={<PropertyDetails />} />
-
-      {/* About page placeholder */}
-      <Route path="/about" element={<div>About Page</div>} />
-
-      {/* Contact page placeholder */}
-      <Route path="/contact" element={<div>Contact Page</div>} />
-
-      {/* Login page placeholder */}
+      <Route path="/about" element={<Navigate to="/#about" replace />} />
+      <Route path="/contact" element={<Navigate to="/" replace />} />
       <Route path="/login" element={<Login />} />
-
-      {/* Register page placeholder */}
       <Route path="/register" element={<Register />} />
+      <Route path="/forgot-password" element={<ForgotPassword />} />
+      <Route path="/reset-password" element={<ResetPassword />} />
 
-      <Route path="/dashboard" element={<Dashboard />} />
-      <Route path="/dashboard/saved" element={<SavedProperties />} />
-      <Route path="/dashboard/viewings" element={<ViewingRequests />} />
-      <Route path="/dashboard/messages" element={<Messages />} />
-      <Route path="/dashboard/profile" element={<ProfileSettings />} />
+      {/* Customer portal: all child pages share the customer header and sidebar. */}
+      <Route path="/customer" element={<CustomerAccess />}>
+        <Route index element={<Navigate to="dashboard" replace />} />
+        <Route path="dashboard" element={<Dashboard />} />
+        <Route path="properties" element={<Properties />} />
+        <Route path="properties/:id" element={<PropertyDetails />} />
+        <Route path="saved" element={<SavedProperties />} />
+        <Route path="viewings" element={<ViewingRequests />} />
+        <Route path="messages" element={<Messages />} />
+        <Route path="profile" element={<ProfileSettings />} />
+      </Route>
 
-      <Route path="/provider/dashboard" element={<ProviderDashboard />} />
-      <Route path="/provider/properties" element={<ProviderProperties />} />
-      <Route path="/provider/properties/add" element={<AddProperty />} />
-      <Route path="/provider/viewings" element={<ProviderViewings />} />
-      <Route path="/provider/messages" element={<ProviderMessages />} />
-      <Route path="/provider/profile" element={<ProviderProfile />} />
+      {/* Admin portal: redirect the portal root to its default dashboard page. */}
+      <Route path="/admin" element={<AdminAccess />}>
+        <Route index element={<Navigate to="dashboard" replace />} />
+        <Route path="dashboard" element={<AdminDashboard />} />
+        <Route path="users" element={<AdminUsers />} />
+        <Route path="properties" element={<AdminProperties />} />
+        <Route path="verifications" element={<AdminVerification />} />
+        <Route path="reports" element={<AdminReports />} />
+      </Route>
 
-      
+      {/* Provider portal: all pages share the provider navigation and layout. */}
+      <Route path="/provider" element={<ProviderAccess />}>
+        <Route index element={<Navigate to="dashboard" replace />} />
+        <Route path="dashboard" element={<ProviderDashboard />} />
+        <Route path="properties" element={<ProviderProperties />} />
+        <Route path="properties/:id/edit" element={<AddProperty />} />
+        <Route path="properties/add" element={<AddProperty />} />
+        <Route path="viewings" element={<ProviderViewings />} />
+        <Route path="messages" element={<ProviderMessages />} />
+        <Route path="profile" element={<ProviderProfile />} />
+      </Route>
     </Routes>
   );
 };

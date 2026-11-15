@@ -1,15 +1,44 @@
-import { Link } from 'react-router-dom';
+import { useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
-  Home,
   Lock,
   Mail,
   ShieldCheck,
 } from 'lucide-react';
 
+import RentGMLogo from '../../components/common/RentGMLogo';
+import { setDemoSession } from '../../data/demoSession';
+import { initializeAccountData } from '../../data/initializeAccountData';
+import { loginWithPassword } from '../../services/authApi';
 import './Auth.css';
 
 const Login = () => {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [error, setError] = useState('');
+
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    const email = String(data.get('email') ?? '').trim();
+    const password = String(data.get('password') ?? '');
+    setError('');
+    try {
+      const session = await loginWithPassword(email, password);
+      setDemoSession(session);
+      void initializeAccountData(session);
+      // Only honor a deep link inside the authenticated user's own portal.
+      const requestedPath = (location.state as { from?: unknown } | null)?.from;
+      const target = typeof requestedPath === 'string' && requestedPath.startsWith(`/${session.role}/`)
+        ? requestedPath
+        : `/${session.role}`;
+      navigate(target);
+    } catch (loginError: unknown) {
+      setError(loginError instanceof Error ? loginError.message : 'Could not sign in.');
+    }
+  };
+
   return (
     <main className="auth-page">
 
@@ -20,11 +49,7 @@ const Login = () => {
         <div className="auth-brand-panel">
 
           <Link to="/" className="auth-logo">
-            <span className="auth-logo-icon">
-              <Home size={18} />
-            </span>
-
-            <span>RentGM</span>
+            <RentGMLogo />
           </Link>
 
           <div className="auth-brand-content">
@@ -70,10 +95,7 @@ const Login = () => {
 
             <div className="auth-mobile-logo">
               <Link to="/" className="auth-logo">
-                <span className="auth-logo-icon">
-                  <Home size={17} />
-                </span>
-                <span>RentGM</span>
+                <RentGMLogo />
               </Link>
             </div>
 
@@ -87,7 +109,10 @@ const Login = () => {
 
             </div>
 
-            <form className="auth-form">
+            <form className="auth-form" onSubmit={handleSubmit}>
+              <p className="auth-demo-notice">
+                Sign in with your RentGM account. Your portal is determined by your account role.
+              </p>
 
               <div className="form-group">
 
@@ -101,8 +126,10 @@ const Login = () => {
 
                   <input
                     id="email"
+                    name="email"
                     type="email"
                     placeholder="you@example.com"
+                    required
                   />
 
                 </div>
@@ -129,8 +156,10 @@ const Login = () => {
 
                   <input
                     id="password"
+                    name="password"
                     type="password"
                     placeholder="Enter your password"
+                    required
                   />
 
                 </div>
@@ -154,6 +183,7 @@ const Login = () => {
                 Sign In
                 <ArrowRight size={17} />
               </button>
+              {error && <p className="auth-error" role="alert">{error}</p>}
 
             </form>
 

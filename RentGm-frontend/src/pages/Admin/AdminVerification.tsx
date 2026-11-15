@@ -1,11 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import AdminLayout from '../../components/admin/AdminLayout';
-import {
-  saveAdminDatabase,
-  type AdminVerification,
-  type VerificationStatus,
-} from '../../data/adminDatabase';
-import { useAdminDatabase } from '../../data/useAdminDatabase';
+import type { AdminVerification, VerificationStatus } from '../../data/adminDatabase';
+import { decideAdminVerification, fetchAdminVerifications } from '../../services/adminApi';
 
 /*
   AdminVerification page
@@ -15,13 +11,30 @@ import { useAdminDatabase } from '../../data/useAdminDatabase';
 */
 
 const AdminVerifications = () => {
-  const database = useAdminDatabase();
-  const verifications = database.verifications;
+  const [verifications, setVerifications] = useState<AdminVerification[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const [reloadKey, setReloadKey] = useState(0);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
   const [selectedVerification, setSelectedVerification] =
     useState<AdminVerification | null>(null);
   const [decisionNote, setDecisionNote] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    fetchAdminVerifications()
+      .then((items) => {
+        if (active) setVerifications(items);
+      })
+      .catch((error: unknown) => {
+        if (active) setLoadError(error instanceof Error ? error.message : 'Could not load verifications.');
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+    return () => { active = false; };
+  }, [reloadKey]);
 
   // Search and filter verification records by owner, property, location, or status.
   const filteredVerifications = useMemo(() => {
@@ -58,29 +71,28 @@ const AdminVerifications = () => {
   };
 
   // Record a verification decision and preserve the admin note when applicable.
-  const updateVerification = (
-    id: number,
-    status: VerificationStatus,
+  const updateVerification = async (
+    id: string,
+    status: Extract<VerificationStatus, 'Verified' | 'Rejected'>,
   ) => {
-    saveAdminDatabase({
-      ...database,
-      verifications: verifications.map((item) =>
-        item.id === id
-          ? {
-              ...item,
-              status,
-              notes: decisionNote.trim() || item.notes,
-            }
-          : item,
-      ),
-    });
+    const notes = decisionNote.trim() || selectedVerification?.notes || '';
+    try {
+      await decideAdminVerification(id, status, notes);
+    } catch (error: unknown) {
+      setLoadError(error instanceof Error ? error.message : 'Could not save verification decision.');
+      return;
+    }
+
+    setVerifications((current) => current.map((item) =>
+      item.id === id ? { ...item, status, notes } : item,
+    ));
 
     setSelectedVerification((current) =>
       current?.id === id
         ? {
             ...current,
             status,
-            notes: decisionNote.trim() || current.notes,
+            notes,
           }
         : current,
     );
@@ -122,6 +134,18 @@ const AdminVerifications = () => {
 
   return (
     <AdminLayout>
+
+        {loadError && (
+          <div className="admin-notice" role="alert">
+            <span>{loadError}</span>
+            <button type="button" onClick={() => {
+              setIsLoading(true);
+              setLoadError('');
+              setReloadKey((key) => key + 1);
+            }}>Retry</button>
+          </div>
+        )}
+        {isLoading && <p role="status">Loading verifications...</p>}
 
         {/* Verification stats and the review queue are grouped here. */}
         <section>

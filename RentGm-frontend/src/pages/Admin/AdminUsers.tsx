@@ -1,12 +1,8 @@
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import AdminLayout from '../../components/admin/AdminLayout';
-import {
-  saveAdminDatabase,
-  type AdminUser,
-  type UserStatus,
-} from '../../data/adminDatabase';
-import { useAdminDatabase } from '../../data/useAdminDatabase';
+import type { AdminUser, UserStatus } from '../../data/adminDatabase';
+import { fetchAdminUsers, updateAdminUser } from '../../services/adminApi';
 
 /*
   AdminUsers page
@@ -16,13 +12,30 @@ import { useAdminDatabase } from '../../data/useAdminDatabase';
 */
 
 const AdminUsers = () => {
-  const database = useAdminDatabase();
-  const users = database.users;
+  const [users, setUsers] = useState<AdminUser[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const [reloadKey, setReloadKey] = useState(0);
   const [search, setSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState('All');
   const [statusFilter, setStatusFilter] = useState('All');
   const [selectedUser, setSelectedUser] = useState<AdminUser | null>(null);
   const [notice, setNotice] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    fetchAdminUsers()
+      .then((items) => {
+        if (active) setUsers(items);
+      })
+      .catch((error: unknown) => {
+        if (active) setLoadError(error instanceof Error ? error.message : 'Could not load users.');
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+    return () => { active = false; };
+  }, [reloadKey]);
 
   // Filter users by text search plus role/status dropdown selections.
   const filteredUsers = useMemo(() => {
@@ -56,8 +69,8 @@ const AdminUsers = () => {
   ).length;
 
   // Updates a user status after confirming the action and protecting admin accounts.
-  const updateUserStatus = (
-    userId: number,
+  const updateUserStatus = async (
+    userId: string,
     newStatus: UserStatus
   ) => {
     const user = users.find((item) => item.id === userId);
@@ -82,12 +95,16 @@ const AdminUsers = () => {
 
     if (!confirmed) return;
 
-    saveAdminDatabase({
-      ...database,
-      users: users.map((item) =>
-        item.id === userId ? { ...item, status: newStatus } : item,
-      ),
-    });
+    try {
+      await updateAdminUser(userId, newStatus);
+    } catch (error: unknown) {
+      setNotice(error instanceof Error ? error.message : 'Could not update user status.');
+      return;
+    }
+
+    setUsers((current) => current.map((item) =>
+      item.id === userId ? { ...item, status: newStatus } : item,
+    ));
 
     setSelectedUser((current) =>
       current?.id === userId
@@ -100,6 +117,18 @@ const AdminUsers = () => {
 
   return (
     <AdminLayout>
+
+        {loadError && (
+          <div className="admin-notice" role="alert">
+            <span>{loadError}</span>
+            <button type="button" onClick={() => {
+              setIsLoading(true);
+              setLoadError('');
+              setReloadKey((key) => key + 1);
+            }}>Retry</button>
+          </div>
+        )}
+        {isLoading && <p role="status">Loading users...</p>}
 
         {/* Toast-style notice shown after account changes. */}
         {notice && (

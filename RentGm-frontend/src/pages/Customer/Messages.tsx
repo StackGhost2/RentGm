@@ -1,241 +1,290 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowLeft } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { reloadConversations, useConversations } from '../../data/conversations';
+import {
+  fetchConversationMessages,
+  markConversationRead,
+  sendConversationMessage,
+  type ConversationMessage,
+  subscribeToMessagingUpdates,
+} from '../../services/messagingApi';
 import './CustomerPages.css';
 
-interface Conversation {
-  id: number;
-  name: string;
-  role: string;
-  property: string;
-  lastMessage: string;
-  time: string;
-  unread: number;
-  avatar: string;
-}
-
-const conversations: Conversation[] = [
-  {
-    id: 1,
-    name: 'Sarah Jallow',
-    role: 'Property Agent',
-    property: 'Modern 2 Bedroom Apartment',
-    lastMessage: 'Yes, the apartment is still available.',
-    time: '10:42 AM',
-    unread: 2,
-    avatar: 'SJ',
-  },
-  {
-    id: 2,
-    name: 'Musa Touray',
-    role: 'Property Owner',
-    property: 'Spacious Family House',
-    lastMessage: 'I can arrange a viewing for Tuesday.',
-    time: 'Yesterday',
-    unread: 0,
-    avatar: 'MT',
-  },
-  {
-    id: 3,
-    name: 'Fatou Bah',
-    role: 'Property Agent',
-    property: 'Sea View Apartment',
-    lastMessage: 'Thank you for your interest.',
-    time: 'Monday',
-    unread: 0,
-    avatar: 'FB',
-  },
-];
+const formatTime = (value: string) =>
+  new Date(value).toLocaleTimeString('en-GM', { hour: 'numeric', minute: '2-digit' });
 
 const Messages = () => {
-  const [selectedConversation, setSelectedConversation] =
-    useState<Conversation>(conversations[0]);
-
+  const conversations = useConversations();
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [isChatOpen, setIsChatOpen] = useState(false);
   const [message, setMessage] = useState('');
+  const [search, setSearch] = useState('');
+  const [messages, setMessages] = useState<ConversationMessage[]>([]);
+  const [loadedConversationId, setLoadedConversationId] = useState<string | null>(null);
+  const [messagePage, setMessagePage] = useState<{
+    conversationId: string;
+    hasMore: boolean;
+    nextCursor: string | null;
+  } | null>(null);
+  const [isSending, setIsSending] = useState(false);
+  const [isLoadingOlder, setIsLoadingOlder] = useState(false);
+  const [actionError, setActionError] = useState<{ conversationId: string; message: string } | null>(null);
+  const selectedConversationId = selectedId ?? conversations[0]?.id ?? null;
+  const selectedConversationIdRef = useRef(selectedConversationId);
+  useEffect(() => {
+    selectedConversationIdRef.current = selectedConversationId;
+  }, [selectedConversationId]);
+  const selectedConversation = conversations.find(
+    (conversation) => conversation.id === selectedConversationId,
+  );
+  const filteredConversations = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    return conversations.filter((conversation) =>
+      `${conversation.provider.fullName} ${conversation.property.title} ${conversation.latestMessage?.body ?? ''}`
+        .toLowerCase()
+        .includes(query),
+    );
+  }, [conversations, search]);
 
-  const handleSendMessage = () => {
-    if (!message.trim()) return;
+  useEffect(() => {
+    if (!selectedConversationId) return;
+    let active = true;
+    Promise.all([
+      fetchConversationMessages(selectedConversationId),
+      markConversationRead(selectedConversationId),
+    ])
+      .then(([page]) => {
+        if (active) {
+          setMessages(page.messages);
+          setLoadedConversationId(selectedConversationId);
+          setMessagePage({
+            conversationId: selectedConversationId,
+            hasMore: page.hasMore,
+            nextCursor: page.nextCursor,
+          });
+        }
+        return reloadConversations();
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          setActionError({
+            conversationId: selectedConversationId,
+            message: error instanceof Error ? error.message : 'Could not load this conversation.',
+          });
+        }
+      });
 
-    // Backend messaging will be connected here later.
-    setMessage('');
+    return () => {
+      active = false;
+    };
+  }, [selectedConversationId]);
+
+  useEffect(() => subscribeToMessagingUpdates(
+    async (event) => {
+      await reloadConversations();
+      if (selectedConversationIdRef.current !== event.conversationId) return;
+      const [page] = await Promise.all([
+        fetchConversationMessages(event.conversationId),
+        markConversationRead(event.conversationId),
+      ]);
+      setMessages((current) => {
+        const byId = new Map(current.map((item) => [item.id, item]));
+        page.messages.forEach((item) => byId.set(item.id, item));
+        return [...byId.values()].sort((left, right) =>
+          left.createdAt.localeCompare(right.createdAt),
+        );
+      });
+      setLoadedConversationId(event.conversationId);
+      setMessagePage({
+        conversationId: event.conversationId,
+        hasMore: page.hasMore,
+        nextCursor: page.nextCursor,
+      });
+      await reloadConversations();
+    },
+    reloadConversations,
+    (error) => {
+      const conversationId = selectedConversationIdRef.current;
+      if (conversationId) setActionError({ conversationId, message: error.message });
+    },
+  ), []);
+
+  const selectConversation = (id: string) => {
+    setSelectedId(id);
+    setIsChatOpen(true);
+  };
+
+  const handleSendMessage = async () => {
+    const body = message.trim();
+    if (!body || !selectedConversation || isSending) return;
+    setIsSending(true);
+    setActionError(null);
+    try {
+      const sentMessage = await sendConversationMessage(selectedConversation.id, body);
+      setMessages((current) => [...current, sentMessage]);
+      setMessage('');
+      await reloadConversations();
+    } catch (error: unknown) {
+      setActionError({
+        conversationId: selectedConversation.id,
+        message: error instanceof Error ? error.message : 'Could not send your message.',
+      });
+    } finally {
+      setIsSending(false);
+    }
+  };
+
+  const handleLoadOlderMessages = async () => {
+    if (
+      !selectedConversation ||
+      messagePage?.conversationId !== selectedConversation.id ||
+      !messagePage.nextCursor ||
+      isLoadingOlder
+    ) return;
+    setIsLoadingOlder(true);
+    setActionError(null);
+    try {
+      const page = await fetchConversationMessages(
+        selectedConversation.id,
+        messagePage.nextCursor,
+      );
+      setMessages((current) => [...page.messages, ...current]);
+      setMessagePage({
+        conversationId: selectedConversation.id,
+        hasMore: page.hasMore,
+        nextCursor: page.nextCursor,
+      });
+    } catch (error: unknown) {
+      setActionError({
+        conversationId: selectedConversation.id,
+        message: error instanceof Error ? error.message : 'Could not load older messages.',
+      });
+    } finally {
+      setIsLoadingOlder(false);
+    }
   };
 
   return (
-    <div className="customer-page messages-page">
+    <div className={`customer-page messages-page${isChatOpen ? ' messages-page--chat-open' : ''}`}>
       <div className="customer-page-header">
-        <div>
-          <h1>Messages</h1>
-          <p>
-            Communicate with property owners and agents.
-          </p>
-        </div>
-
-        <Link
-          to="/properties"
-          className="customer-primary-btn"
-        >
-          Find Properties
-        </Link>
+        <div><h1>Messages</h1><p>Communicate with property owners and agents.</p></div>
+        <Link to="/customer/properties" className="customer-primary-btn">Find Properties</Link>
       </div>
 
-      <div className="messages-container">
-        {/* Conversations */}
+      <div className={`messages-container${isChatOpen ? ' messages-container--chat-open' : ''}`}>
         <aside className="conversation-sidebar">
           <div className="conversation-header">
             <h2>Conversations</h2>
             <span>{conversations.length}</span>
           </div>
-
           <div className="conversation-search">
             <span>⌕</span>
-
             <input
-              type="text"
+              type="search"
               placeholder="Search conversations..."
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
             />
           </div>
-
           <div className="conversation-list">
-            {conversations.map((conversation) => (
+            {filteredConversations.map((conversation) => (
               <button
                 type="button"
                 key={conversation.id}
-                className={`conversation-item ${
-                  selectedConversation.id === conversation.id
-                    ? 'conversation-active'
-                    : ''
-                }`}
-                onClick={() =>
-                  setSelectedConversation(conversation)
-                }
+                className={`conversation-item${selectedConversation?.id === conversation.id ? ' conversation-active' : ''}`}
+                onClick={() => selectConversation(conversation.id)}
               >
                 <div className="conversation-avatar">
-                  {conversation.avatar}
+                  {conversation.provider.fullName.split(' ').map((part) => part[0]).join('').slice(0, 2)}
                 </div>
-
                 <div className="conversation-info">
                   <div className="conversation-name-row">
-                    <strong>{conversation.name}</strong>
-
-                    <span>{conversation.time}</span>
+                    <strong>{conversation.provider.fullName}</strong>
+                    <span>{formatTime(conversation.updatedAt)}</span>
                   </div>
-
-                  <small>{conversation.property}</small>
-
+                  <small>{conversation.property.title}</small>
                   <div className="conversation-message-row">
-                    <p>{conversation.lastMessage}</p>
-
-                    {conversation.unread > 0 && (
-                      <span className="conversation-unread">
-                        {conversation.unread}
-                      </span>
-                    )}
+                    <p>{conversation.latestMessage?.body ?? 'No messages yet'}</p>
+                    {conversation.unreadCount > 0 && <span className="conversation-unread">{conversation.unreadCount}</span>}
                   </div>
                 </div>
               </button>
             ))}
+            {filteredConversations.length === 0 && (
+              <p className="conversation-empty">No conversations yet. Contact a provider from a property page to start one.</p>
+            )}
           </div>
         </aside>
 
-        {/* Chat */}
         <section className="chat-panel">
-          <div className="chat-header">
-            <div className="chat-user">
-              <div className="conversation-avatar">
-                {selectedConversation.avatar}
+          {selectedConversation ? (
+            <>
+              <div className="chat-header">
+                <button type="button" className="chat-back-btn" aria-label="Back to conversations" onClick={() => setIsChatOpen(false)}>
+                  <ArrowLeft size={20} aria-hidden="true" />
+                </button>
+                <div className="chat-user">
+                  <div className="conversation-avatar">
+                    {selectedConversation.provider.fullName.split(' ').map((part) => part[0]).join('').slice(0, 2)}
+                  </div>
+                  <div>
+                    <h2>{selectedConversation.provider.fullName}</h2>
+                    <p>Property Provider · {selectedConversation.property.title}</p>
+                  </div>
+                </div>
+                <Link to={`/customer/properties/${selectedConversation.property.id}`} className="chat-property-link">View Property</Link>
               </div>
-
-              <div>
-                <h2>{selectedConversation.name}</h2>
-                <p>
-                  {selectedConversation.role} ·{' '}
-                  {selectedConversation.property}
-                </p>
+              {actionError?.conversationId === selectedConversation.id && (
+                <p className="customer-action-error" role="alert">{actionError.message}</p>
+              )}
+              <div className="chat-messages">
+                <div className="chat-date">Conversation</div>
+                {loadedConversationId === selectedConversation.id &&
+                  messagePage?.conversationId === selectedConversation.id &&
+                  messagePage.hasMore && (
+                    <button
+                      type="button"
+                      className="profile-secondary-btn"
+                      onClick={() => void handleLoadOlderMessages()}
+                      disabled={isLoadingOlder}
+                    >
+                      {isLoadingOlder ? 'Loading...' : 'Load older messages'}
+                    </button>
+                  )}
+                {loadedConversationId !== selectedConversation.id &&
+                  actionError?.conversationId !== selectedConversation.id &&
+                  <p role="status">Loading messages...</p>}
+                {loadedConversationId === selectedConversation.id && messages.map((chatMessage) => (
+                  <div
+                    key={chatMessage.id}
+                    className={`message-row ${chatMessage.senderId === selectedConversation.customer.id ? 'sent' : 'received'}`}
+                  >
+                    <div className="message-bubble">
+                      <p>{chatMessage.body}</p>
+                      <span>{formatTime(chatMessage.createdAt)}</span>
+                    </div>
+                  </div>
+                ))}
               </div>
-            </div>
-
-            <Link
-              to="/properties/1"
-              className="chat-property-link"
-            >
-              View Property
-            </Link>
-          </div>
-
-          <div className="chat-messages">
-            <div className="chat-date">
-              Today
-            </div>
-
-            <div className="message-row received">
-              <div className="message-bubble">
-                <p>
-                  Hello! Thank you for your interest in the
-                  property.
-                </p>
-                <span>10:35 AM</span>
+              <div className="chat-input-area">
+                <input
+                  type="text"
+                  placeholder="Type your message..."
+                  value={message}
+                  onChange={(event) => setMessage(event.target.value)}
+                  onKeyDown={(event) => { if (event.key === 'Enter') void handleSendMessage(); }}
+                  aria-label="Message"
+                  maxLength={5000}
+                />
+                <button type="button" className="chat-send-btn" onClick={() => void handleSendMessage()} disabled={!message.trim() || isSending}>
+                  {isSending ? 'Sending...' : 'Send'}
+                </button>
               </div>
-            </div>
-
-            <div className="message-row sent">
-              <div className="message-bubble">
-                <p>
-                  Hi Sarah, is the apartment still available?
-                </p>
-                <span>10:38 AM</span>
-              </div>
-            </div>
-
-            <div className="message-row received">
-              <div className="message-bubble">
-                <p>
-                  Yes, the apartment is still available.
-                </p>
-                <span>10:42 AM</span>
-              </div>
-            </div>
-
-            <div className="message-row sent">
-              <div className="message-bubble">
-                <p>
-                  Great. I'd like to arrange a viewing.
-                </p>
-                <span>10:44 AM</span>
-              </div>
-            </div>
-          </div>
-
-          <div className="chat-input-area">
-            <button
-              type="button"
-              className="chat-attachment-btn"
-              aria-label="Attach file"
-            >
-              +
-            </button>
-
-            <input
-              type="text"
-              placeholder="Type your message..."
-              value={message}
-              onChange={(event) =>
-                setMessage(event.target.value)
-              }
-              onKeyDown={(event) => {
-                if (event.key === 'Enter') {
-                  handleSendMessage();
-                }
-              }}
-            />
-
-            <button
-              type="button"
-              className="chat-send-btn"
-              onClick={handleSendMessage}
-              disabled={!message.trim()}
-            >
-              Send
-            </button>
-          </div>
+            </>
+          ) : (
+            <div className="conversation-empty chat-empty">Select a conversation or contact a provider to start messaging.</div>
+          )}
         </section>
       </div>
     </div>

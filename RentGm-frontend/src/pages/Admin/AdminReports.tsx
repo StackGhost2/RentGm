@@ -1,23 +1,36 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import AdminLayout from '../../components/admin/AdminLayout';
-import {
-  saveAdminDatabase,
-  type AdminReport,
-  type ReportStatus,
-} from '../../data/adminDatabase';
-import { useAdminDatabase } from '../../data/useAdminDatabase';
+import type { AdminReport, ReportStatus } from '../../data/adminDatabase';
+import { fetchAdminReports, updateAdminReport as saveAdminReport } from '../../services/adminApi';
 
 const formatReportDate = (date: string) => date;
 
 const AdminReports = () => {
-  const database = useAdminDatabase();
-  const reports = database.reports;
+  const [reports, setReports] = useState<AdminReport[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const [reloadKey, setReloadKey] = useState(0);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
   const [reasonFilter, setReasonFilter] = useState('All');
   const [selectedReport, setSelectedReport] =
     useState<AdminReport | null>(null);
   const [adminNote, setAdminNote] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    fetchAdminReports()
+      .then((items) => {
+        if (active) setReports(items);
+      })
+      .catch((error: unknown) => {
+        if (active) setLoadError(error instanceof Error ? error.message : 'Could not load reports.');
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+    return () => { active = false; };
+  }, [reloadKey]);
 
   const filteredReports = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -52,32 +65,30 @@ const AdminReports = () => {
     ).length,
   };
 
-  const updateReport = (
-    reportId: number,
+  const updateReport = async (
+    reportId: string,
     status: ReportStatus,
     note: string,
   ) => {
     const savedNote = note.trim();
+    const updatedNote = savedNote || reports.find((report) => report.id === reportId)?.adminNote || '';
+    try {
+      await saveAdminReport(reportId, status, updatedNote);
+    } catch (error: unknown) {
+      setLoadError(error instanceof Error ? error.message : 'Could not update report.');
+      return;
+    }
 
-    saveAdminDatabase({
-      ...database,
-      reports: reports.map((report) =>
-        report.id === reportId
-          ? {
-              ...report,
-              status,
-              adminNote: savedNote || report.adminNote,
-            }
-          : report,
-      ),
-    });
+    setReports((current) => current.map((report) =>
+      report.id === reportId ? { ...report, status, adminNote: updatedNote } : report,
+    ));
 
     setSelectedReport((current) =>
       current?.id === reportId
         ? {
             ...current,
             status,
-            adminNote: savedNote || current.adminNote,
+            adminNote: updatedNote,
           }
         : current,
     );
@@ -127,6 +138,18 @@ const AdminReports = () => {
 
   return (
     <AdminLayout>
+
+        {loadError && (
+          <div className="admin-notice" role="alert">
+            <span>{loadError}</span>
+            <button type="button" onClick={() => {
+              setIsLoading(true);
+              setLoadError('');
+              setReloadKey((key) => key + 1);
+            }}>Retry</button>
+          </div>
+        )}
+        {isLoading && <p role="status">Loading reports...</p>}
 
         <section>
           <div className="admin-page-heading">

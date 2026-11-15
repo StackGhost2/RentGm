@@ -1,278 +1,170 @@
 import {
-  Bell,
   CalendarDays,
   ChevronRight,
   Clock3,
   Heart,
-  Home,
   MapPin,
   MessageCircle,
   Search,
 } from "lucide-react";
-
-import { Link } from "react-router-dom";
-
+import { useEffect, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { useDemoSession } from "../../data/demoSession";
+import { useConversations } from "../../data/conversations";
+import { useSavedProperties } from "../../data/savedProperties";
+import { useViewings } from "../../data/viewings";
+import type { ProviderProperty } from "../../data/providerDatabase";
+import { fetchActiveProperties } from "../../services/propertiesApi";
 import "./Customer.css";
 
-const savedProperties = [
-  {
-    id: 1,
-    title: "Modern 2 Bedroom Apartment",
-    location: "Kotu, Kanifing",
-    price: "D12,000",
-    image:
-      "https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?auto=format&fit=crop&w=700&q=80",
-  },
-  {
-    id: 2,
-    title: "Spacious Family House",
-    location: "Serrekunda",
-    price: "D18,000",
-    image:
-      "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=700&q=80",
-  },
-  {
-    id: 3,
-    title: "Sea View Apartment",
-    location: "Kotu",
-    price: "D16,000",
-    image:
-      "https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?auto=format&fit=crop&w=700&q=80",
-  },
-];
-
 const Dashboard = () => {
+  const navigate = useNavigate();
+  const session = useDemoSession();
+  const [propertySearch, setPropertySearch] = useState("");
+  const savedPropertyIds = useSavedProperties();
+  const [properties, setProperties] = useState<ProviderProperty[]>([]);
+  const [isLoadingProperties, setIsLoadingProperties] = useState(true);
+  const [propertiesError, setPropertiesError] = useState("");
+  const [reloadProperties, setReloadProperties] = useState(0);
+  const conversations = useConversations();
+  const customerViewings = useViewings();
+  useEffect(() => {
+    let active = true;
+    fetchActiveProperties()
+      .then((items) => {
+        if (active) setProperties(items);
+      })
+      .catch((error: unknown) => {
+        if (active) setPropertiesError(error instanceof Error ? error.message : "Could not load properties.");
+      })
+      .finally(() => {
+        if (active) setIsLoadingProperties(false);
+      });
+    return () => { active = false; };
+  }, [reloadProperties]);
+  const savedProperties = properties.filter((property) =>
+    savedPropertyIds.includes(property.id) && property.status === "Active"
+  );
+  const nextViewing = customerViewings.find((request) =>
+    request.status === "Pending" || request.status === "Confirmed"
+  );
+  const unreadMessages = conversations.reduce((total, conversation) => total + conversation.unreadCount, 0);
+  const submitPropertySearch = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const query = propertySearch.trim();
+    navigate(`/customer/properties${query ? `?search=${encodeURIComponent(query)}` : ""}`);
+  };
+
   return (
-    <main className="customer-dashboard">
-      <div className="container customer-layout">
-        {/* Sidebar */}
-
-        <aside className="customer-sidebar">
-          <div className="customer-profile">
-            <div className="customer-avatar">SJ</div>
-
-            <div>
-              <h3>Sarah Jaiteh</h3>
-              <p>Property Seeker</p>
-            </div>
-          </div>
-
-          <nav className="customer-sidebar-nav">
-            <Link to="/dashboard" className="customer-nav-item active">
-              <span>▦</span>
-              Dashboard
-            </Link>
-
-            <Link to="/properties" className="customer-nav-item">
-              <span>⌕</span>
-              Find Properties
-            </Link>
-
-            <Link to="/dashboard/saved" className="customer-nav-item">
-              <span>♡</span>
-              Saved Properties
-            </Link>
-
-            <Link to="/dashboard/viewings" className="customer-nav-item">
-              <span>◷</span>
-              Viewing Requests
-            </Link>
-
-            <Link to="/dashboard/messages" className="customer-nav-item">
-              <span>✉</span>
-              Messages
-              <span className="customer-nav-badge">2</span>
-            </Link>
-
-            <Link to="/dashboard/profile" className="customer-nav-item">
-              <span>◯</span>
-              Profile Settings
-            </Link>
-          </nav>
-
-          <div className="customer-sidebar-bottom">
-            <Link to="/dashboard/profile" className="customer-nav-item">
-              Profile Settings
-            </Link>
-
-            <button className="customer-logout">Sign Out</button>
-          </div>
-        </aside>
-
-        {/* Main dashboard */}
-
-        <section className="customer-main">
-          {/* Header */}
-
-          <div className="dashboard-header">
-            <div>
-              <p className="dashboard-greeting">Good morning, Sarah</p>
-
-              <h1>Find your next home.</h1>
-
-              <p>Explore properties and manage your rental journey.</p>
-            </div>
-
-            <button className="notification-button">
-              <Bell size={18} />
-              <span />
-            </button>
-          </div>
-
-          {/* Search */}
-
-          <div className="dashboard-search">
-            <Search size={18} />
-
-            <input
-              type="text"
-              placeholder="Search by location, property type..."
-            />
-
-            <Link to="/properties" className="dashboard-search-button">
-              Search
-            </Link>
-          </div>
-
-          {/* Stats */}
-
-          <div className="dashboard-stats">
-            <div className="dashboard-stat">
-              <div className="stat-icon">
-                <Heart size={18} />
-              </div>
-
-              <div>
-                <span>Saved Properties</span>
-                <strong>3</strong>
-              </div>
-            </div>
-
-            <div className="dashboard-stat">
-              <div className="stat-icon">
-                <CalendarDays size={18} />
-              </div>
-
-              <div>
-                <span>Upcoming Viewings</span>
-                <strong>1</strong>
-              </div>
-            </div>
-
-            <div className="dashboard-stat">
-              <div className="stat-icon">
-                <MessageCircle size={18} />
-              </div>
-
-              <div>
-                <span>Unread Messages</span>
-                <strong>2</strong>
-              </div>
-            </div>
-          </div>
-
-          {/* Upcoming viewing */}
-
-          <section className="dashboard-section">
-            <div className="section-heading">
-              <div>
-                <h2>Upcoming Viewing</h2>
-                <p>Your next scheduled property viewing.</p>
-              </div>
-
-              <Link to="/dashboard/viewings">
-                View all
-                <ChevronRight size={14} />
-              </Link>
-            </div>
-
-            <div className="upcoming-viewing">
-              <div className="viewing-property-image">
-                <img
-                  src={savedProperties[0].image}
-                  alt="Modern 2 Bedroom Apartment"
-                />
-              </div>
-
-              <div className="viewing-details">
-                <span className="viewing-status">Confirmed</span>
-
-                <h3>Modern 2 Bedroom Apartment</h3>
-
-                <p>
-                  <MapPin size={14} />
-                  Kotu, Kanifing
-                </p>
-
-                <div className="viewing-time">
-                  <div>
-                    <CalendarDays size={15} />
-                    Saturday, 5 October
-                  </div>
-
-                  <div>
-                    <Clock3 size={15} />
-                    10:30 AM
-                  </div>
-                </div>
-              </div>
-
-              <button className="viewing-action">View Details</button>
-            </div>
-          </section>
-
-          {/* Saved properties */}
-
-          <section className="dashboard-section">
-            <div className="section-heading">
-              <div>
-                <h2>Saved Properties</h2>
-                <p>Properties you've saved for later.</p>
-              </div>
-
-              <Link to="/dashboard/saved">
-                View all
-                <ChevronRight size={14} />
-              </Link>
-            </div>
-
-            <div className="saved-properties-grid">
-              {savedProperties.map((property) => (
-                <Link
-                  to={`/properties/${property.id}`}
-                  className="dashboard-property-card"
-                  key={property.id}
-                >
-                  <div className="dashboard-property-image">
-                    <img src={property.image} alt={property.title} />
-
-                    <Heart
-                      size={16}
-                      className="saved-heart"
-                      fill="currentColor"
-                    />
-                  </div>
-
-                  <div className="dashboard-property-body">
-                    <h3>{property.title}</h3>
-
-                    <p>
-                      <MapPin size={13} />
-                      {property.location}
-                    </p>
-
-                    <strong>
-                      {property.price}
-                      <span>/ month</span>
-                    </strong>
-                  </div>
-                </Link>
-              ))}
-            </div>
-          </section>
-        </section>
+    <div>
+      <div className="dashboard-header">
+        <div>
+          <p className="dashboard-greeting">Welcome back, {session?.name || "there"}!</p>
+          <h1>Find your next home.</h1>
+          <p>Explore properties and manage your rental journey.</p>
+        </div>
       </div>
-    </main>
+
+      <form className="dashboard-search" onSubmit={submitPropertySearch}>
+        <Search size={18} />
+        <input
+          type="search"
+          aria-label="Search properties by location or type"
+          placeholder="Search by location, property type..."
+          value={propertySearch}
+          onChange={(event) => setPropertySearch(event.target.value)}
+        />
+        <button type="submit" className="dashboard-search-button">Search</button>
+      </form>
+
+      <div className="dashboard-stats">
+        <div className="dashboard-stat">
+          <div className="stat-icon"><Heart size={18} /></div>
+          <div><span>Saved Properties</span><strong>{savedProperties.length}</strong></div>
+        </div>
+        <div className="dashboard-stat">
+          <div className="stat-icon"><CalendarDays size={18} /></div>
+          <div>
+            <span>Upcoming Viewings</span>
+            <strong>{customerViewings.filter((request) => request.status === "Pending" || request.status === "Confirmed").length}</strong>
+          </div>
+        </div>
+        <div className="dashboard-stat">
+          <div className="stat-icon"><MessageCircle size={18} /></div>
+          <div><span>Unread Messages</span><strong>{unreadMessages}</strong></div>
+        </div>
+      </div>
+
+      <section className="dashboard-section">
+        <div className="section-heading">
+          <div><h2>Upcoming Viewing</h2><p>Your next scheduled property viewing.</p></div>
+          <Link to="/customer/viewings">View all<ChevronRight size={14} /></Link>
+        </div>
+        {nextViewing ? (
+          <div className="upcoming-viewing">
+            <div className="viewing-property-image">
+              <img src={nextViewing.image} alt={nextViewing.property} />
+            </div>
+            <div className="viewing-details">
+              <span className="viewing-status">{nextViewing.status}</span>
+              <h3>{nextViewing.property}</h3>
+              <p><MapPin size={14} />{nextViewing.location}</p>
+              <div className="viewing-time">
+                <div><CalendarDays size={15} />{new Date(nextViewing.preferredAt).toLocaleDateString("en-GM", { dateStyle: "full" })}</div>
+                <div><Clock3 size={15} />{new Date(nextViewing.preferredAt).toLocaleTimeString("en-GM", { hour: "numeric", minute: "2-digit" })}</div>
+              </div>
+            </div>
+            <Link className="viewing-action" to={`/customer/properties/${nextViewing.propertyId}`}>View Details</Link>
+          </div>
+        ) : (
+          <p>No scheduled viewings yet. <Link to="/customer/properties">Browse properties</Link> to request one.</p>
+        )}
+      </section>
+
+      <section className="dashboard-section">
+        <div className="section-heading">
+          <div><h2>Saved Properties</h2><p>Properties you've saved for later.</p></div>
+          <Link to="/customer/saved">View all<ChevronRight size={14} /></Link>
+        </div>
+        {propertiesError && (
+          <p role="alert">
+            {propertiesError}{' '}
+            <button type="button" onClick={() => {
+              setPropertiesError("");
+              setIsLoadingProperties(true);
+              setReloadProperties((attempt) => attempt + 1);
+            }}>Retry</button>
+          </p>
+        )}
+        {isLoadingProperties ? <p role="status">Loading saved properties...</p> : savedProperties.length ? (
+          <div className="saved-properties-grid">
+            {savedProperties.slice(0, 3).map((property) => (
+              <Link
+                to={`/customer/properties/${property.id}`}
+                className="dashboard-property-card"
+                key={property.id}
+              >
+                <div className="dashboard-property-image">
+                  {property.images[0] ? (
+                    <img src={property.images[0]} alt={property.title} />
+                  ) : (
+                    <div className="dashboard-property-image-placeholder" role="img" aria-label="No property photo available" />
+                  )}
+                  <Heart size={16} className="saved-heart" fill="currentColor" />
+                </div>
+                <div className="dashboard-property-body">
+                  <h3>{property.title}</h3>
+                  <p><MapPin size={13} />{property.location}</p>
+                  <strong>D{property.price.toLocaleString("en-GM")}<span>/ month</span></strong>
+                </div>
+              </Link>
+            ))}
+          </div>
+        ) : (
+          <p>No saved properties yet. <Link to="/customer/properties">Browse available rentals</Link>.</p>
+        )}
+      </section>
+    </div>
   );
 };
 

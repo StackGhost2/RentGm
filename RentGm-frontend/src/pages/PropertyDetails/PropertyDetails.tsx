@@ -1,3 +1,5 @@
+import { useEffect, useState } from "react";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import {
   ArrowLeft,
   Bath,
@@ -19,60 +21,202 @@ import {
   Zap,
   Building2,
 } from "lucide-react";
+import { useDemoSession } from "../../data/demoSession";
+import { reloadConversations } from "../../data/conversations";
+import { createConversation } from "../../services/messagingApi";
+import { toggleSavedProperty, useSavedProperties } from "../../data/savedProperties";
+import { createViewingRequest } from "../../data/viewings";
+import { submitListingReport } from "../../services/adminApi";
+import { fetchActiveProperty } from "../../services/propertiesApi";
+import type { ProviderProperty } from "../../data/providerDatabase";
 
 import "./PropertyDetails.css";
 
-// This static object represents one selected listing and is used as a placeholder
-// until the real property data is fetched from the backend or a CMS.
-const property = {
-  title: "Modern 2 Bedroom Apartment",
-  location: "Kotu, Kombo North, The Gambia",
-  price: "D12,000",
-  type: "Apartment",
-  bedrooms: 2,
-  bathrooms: 2,
-  area: "120 m²",
-
-  description:
-    "This modern and spacious 2-bedroom apartment is located in the heart of Kotu. It features a large living area, modern kitchen, spacious bedrooms and a balcony with a nice view. The property is located in a secure compound with 24-hour security and parking.",
-
-  images: [
-    "https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?auto=format&fit=crop&w=1400&q=85",
-    "https://images.unsplash.com/photo-1600566753086-00f18fb6b3ea?auto=format&fit=crop&w=900&q=85",
-    "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=900&q=85",
-    "https://images.unsplash.com/photo-1600607688969-a5bfcd646154?auto=format&fit=crop&w=900&q=85",
-  ],
-};
-
-// Amenities are mapped to icons so the detail page stays readable and easy to expand.
-const amenities = [
-  {
-    name: "WiFi",
-    icon: Wifi,
-  },
-  {
-    name: "Air Conditioning",
-    icon: Wind,
-  },
-  {
-    name: "Parking",
-    icon: Car,
-  },
-  {
-    name: "Security",
-    icon: Lock,
-  },
-  {
-    name: "Generator",
-    icon: Zap,
-  },
-  {
-    name: "Balcony",
-    icon: Building2,
-  },
-];
-
 const PropertyDetails = () => {
+  const { id } = useParams();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const savedPropertyIds = useSavedProperties();
+  const session = useDemoSession();
+  const [reloadCount, setReloadCount] = useState(0);
+  const [propertyResult, setPropertyResult] = useState<{
+    requestKey: string;
+    property: ProviderProperty | null;
+    error: string | null;
+  } | null>(null);
+  const [isViewingFormOpen, setIsViewingFormOpen] = useState(false);
+  const [viewingDate, setViewingDate] = useState("");
+  const [viewingTime, setViewingTime] = useState("");
+  const [viewingMessage, setViewingMessage] = useState("");
+  const [isReportFormOpen, setIsReportFormOpen] = useState(false);
+  const [reportReason, setReportReason] = useState<"Suspected scam" | "Incorrect information" | "Duplicate listing" | "Inappropriate content" | "Other">("Other");
+  const [reportDescription, setReportDescription] = useState("");
+  const [feedback, setFeedback] = useState("");
+  const [error, setError] = useState("");
+  const isCustomerPortal = location.pathname.startsWith("/customer/");
+  const basePath = isCustomerPortal ? "/customer/properties" : "/properties";
+  const propertyRequestKey = `${id ?? ""}:${reloadCount}`;
+  const currentPropertyResult = propertyResult?.requestKey === propertyRequestKey
+    ? propertyResult
+    : null;
+  const providerProperty = currentPropertyResult?.property ?? null;
+  const isLoadingProperty = Boolean(id) && currentPropertyResult === null;
+  const propertyLoadError = id
+    ? currentPropertyResult?.error ?? ""
+    : "Property ID is missing.";
+
+  useEffect(() => {
+    // Ignore a response if the user navigates to another property before it finishes.
+    let active = true;
+
+    if (!id) {
+      return () => {
+        active = false;
+      };
+    }
+
+    fetchActiveProperty(id)
+      .then((loadedProperty) => {
+        if (active) {
+          setPropertyResult({
+            requestKey: propertyRequestKey,
+            property: loadedProperty,
+            error: null,
+          });
+        }
+      })
+      .catch((loadError: unknown) => {
+        if (active) {
+          setPropertyResult({
+            requestKey: propertyRequestKey,
+            property: null,
+            error: loadError instanceof Error ? loadError.message : "Could not load property.",
+          });
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [id, propertyRequestKey]);
+
+  if (isLoadingProperty) {
+    return (
+      <main className="property-details-page">
+        <div className="container">
+          <p role="status">Loading property...</p>
+        </div>
+      </main>
+    );
+  }
+
+  if (propertyLoadError) {
+    return (
+      <main className="property-details-page">
+        <div className="container">
+          <h1>Could not load property</h1>
+          <p role="alert">{propertyLoadError}</p>
+          <button type="button" onClick={() => setReloadCount((count) => count + 1)}>
+            Try again
+          </button>
+          <Link to={basePath}>Back to properties</Link>
+        </div>
+      </main>
+    );
+  }
+
+  if (!providerProperty) {
+    return (
+      <main className="property-details-page">
+        <div className="container">
+          <h1>Property unavailable</h1>
+          <p>This listing may have been removed or is no longer available.</p>
+          <Link to={basePath}>Back to properties</Link>
+        </div>
+      </main>
+    );
+  }
+
+  const price = `D${providerProperty.price.toLocaleString("en-GM")}`;
+  const isSaved = savedPropertyIds.includes(providerProperty.id);
+
+  const toggleSaved = async () => {
+    if (!requireCustomer()) return;
+    try {
+      await toggleSavedProperty(providerProperty.id);
+      setFeedback(isSaved ? "Removed from saved properties." : "Property saved.");
+      setError("");
+    } catch (saveError: unknown) {
+      setError(saveError instanceof Error ? saveError.message : "Could not update saved properties.");
+    }
+  };
+
+  const requireCustomer = () => {
+    if (session?.role === "customer") return true;
+    setError("Sign in to a customer demo portal to use this action.");
+    navigate("/login", { state: { from: location.pathname } });
+    return false;
+  };
+
+  const submitViewingRequest = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!requireCustomer()) return;
+    try {
+      await createViewingRequest(
+        providerProperty.id,
+        viewingDate,
+        viewingTime,
+        viewingMessage.trim(),
+      );
+      setFeedback("Viewing request sent to the provider.");
+      setError("");
+      setIsViewingFormOpen(false);
+      setViewingDate("");
+      setViewingTime("");
+      setViewingMessage("");
+    } catch (requestError: unknown) {
+      setError(requestError instanceof Error ? requestError.message : "Could not save the viewing request.");
+    }
+  };
+
+  const contactProvider = async () => {
+    if (!requireCustomer()) return;
+    try {
+      await createConversation(
+        providerProperty.id,
+        `Hello, I'm interested in ${providerProperty.title}.`,
+      );
+      await reloadConversations();
+      setError("");
+      navigate("/customer/messages");
+    } catch (conversationError: unknown) {
+      setError(conversationError instanceof Error ? conversationError.message : "Could not start a conversation.");
+    }
+  };
+
+  const submitReport = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!requireCustomer()) return;
+    try {
+      await submitListingReport(providerProperty.id, reportReason, reportDescription.trim());
+      setFeedback("Thank you. Your report has been submitted for review.");
+      setError("");
+      setIsReportFormOpen(false);
+      setReportDescription("");
+    } catch (reportError: unknown) {
+      setError(reportError instanceof Error ? reportError.message : "Could not submit your report.");
+    }
+  };
+
+  const handleShare = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setFeedback("Property link copied.");
+    } catch {
+      setError("Could not copy the property link. Copy it from the address bar instead.");
+    }
+  };
+
   return (
     <main className="property-details-page">
       <div className="container">
@@ -81,18 +225,18 @@ const PropertyDetails = () => {
         {/* Top actions */}
 
         <div className="details-topbar">
-          <button className="back-button">
+          <button className="back-button" type="button" onClick={() => navigate(-1)}>
             <ArrowLeft size={16} />
             Back to listings
           </button>
 
           <div className="details-actions">
-            <button>
+            <button type="button" onClick={handleShare}>
               <Share2 size={16} />
               Share
             </button>
 
-            <button>
+            <button type="button" onClick={() => void toggleSaved()} aria-pressed={isSaved}>
               <Heart size={16} />
               Save
             </button>
@@ -103,7 +247,7 @@ const PropertyDetails = () => {
 
         <section className="property-gallery">
           <div className="gallery-main">
-            <img src={property.images[0]} alt={property.title} />
+            <img src={providerProperty.images[0]} alt={providerProperty.title} />
 
             <span className="gallery-favorite">
               <Heart size={17} />
@@ -111,9 +255,9 @@ const PropertyDetails = () => {
           </div>
 
           <div className="gallery-side">
-            {property.images.slice(1).map((image, index) => (
+            {providerProperty.images.slice(1).map((image, index) => (
               <div className="gallery-small" key={image}>
-                <img src={image} alt={`${property.title} ${index + 2}`} />
+                <img src={image} alt={`${providerProperty.title} ${index + 2}`} />
 
                 {index === 2 && <span className="more-images">+5 more</span>}
               </div>
@@ -134,11 +278,11 @@ const PropertyDetails = () => {
                   Verified
                 </div>
 
-                <h1>{property.title}</h1>
+                <h1>{providerProperty.title}</h1>
 
                 <p className="details-location">
                   <MapPin size={16} />
-                  {property.location}
+                  {providerProperty.location}
                 </p>
               </div>
             </div>
@@ -146,7 +290,7 @@ const PropertyDetails = () => {
             {/* Price */}
 
             <div className="property-price-large">
-              {property.price}
+              {price}
               <span>/ month</span>
             </div>
 
@@ -156,7 +300,7 @@ const PropertyDetails = () => {
               <div>
                 <BedDouble size={19} />
                 <span>
-                  <strong>{property.bedrooms}</strong>
+                  <strong>{providerProperty.bedrooms}</strong>
                   Bedrooms
                 </span>
               </div>
@@ -164,7 +308,7 @@ const PropertyDetails = () => {
               <div>
                 <Bath size={19} />
                 <span>
-                  <strong>{property.bathrooms}</strong>
+                  <strong>{providerProperty.bathrooms}</strong>
                   Bathrooms
                 </span>
               </div>
@@ -172,7 +316,7 @@ const PropertyDetails = () => {
               <div>
                 <Ruler size={19} />
                 <span>
-                  <strong>{property.area}</strong>
+                  <strong>{providerProperty.area} m²</strong>
                   Area
                 </span>
               </div>
@@ -180,7 +324,7 @@ const PropertyDetails = () => {
               <div>
                 <Home size={19} />
                 <span>
-                  <strong>{property.type}</strong>
+                  <strong>{providerProperty.type}</strong>
                   Property
                 </span>
               </div>
@@ -191,7 +335,7 @@ const PropertyDetails = () => {
             <div className="details-section">
               <h2>Description</h2>
 
-              <p>{property.description}</p>
+              <p>{providerProperty.description}</p>
             </div>
 
             {/* Amenities */}
@@ -200,13 +344,19 @@ const PropertyDetails = () => {
               <h2>Amenities</h2>
 
               <div className="amenities-grid">
-                {amenities.map((amenity) => {
-                  const Icon = amenity.icon;
+                {providerProperty.amenities.map((name) => {
+                  const Icon = name === "WiFi" || name === "Internet" ? Wifi
+                    : name === "Air Conditioning" ? Wind
+                      : name === "Parking" ? Car
+                        : name === "Security" ? Lock
+                          : name === "Electricity" ? Zap
+                            : name === "Balcony" || name === "Garden" ? Building2
+                              : Home;
 
                   return (
-                    <div className="amenity" key={amenity.name}>
+                    <div className="amenity" key={name}>
                       <Icon size={17} />
-                      <span>{amenity.name}</span>
+                      <span>{name}</span>
                     </div>
                   );
                 })}
@@ -219,16 +369,18 @@ const PropertyDetails = () => {
           <aside className="property-sidebar">
             <div className="sidebar-card">
               <div className="sidebar-price">
-                {property.price}
+                {price}
                 <span>/ month</span>
               </div>
 
-              <button className="request-viewing-button">
+              <button className="request-viewing-button" type="button" onClick={() => {
+                if (requireCustomer()) setIsViewingFormOpen((open) => !open);
+              }}>
                 <CalendarDays size={17} />
                 Request Viewing
               </button>
 
-              <button className="contact-button">
+              <button className="contact-button" type="button" onClick={contactProvider}>
                 <MessageCircle size={17} />
                 Contact Owner/Agent
               </button>
@@ -237,7 +389,7 @@ const PropertyDetails = () => {
                 <div className="provider-avatar">SJ</div>
 
                 <div className="provider-info">
-                  <h3>Sarah Jallow</h3>
+                  <h3>{providerProperty.status === "Active" ? "RentGM Provider" : "Provider"}</h3>
 
                   <p>Property Agent</p>
 
@@ -249,12 +401,12 @@ const PropertyDetails = () => {
               </div>
 
               <div className="provider-actions">
-                <button>
+                <button type="button">
                   <Phone size={15} />
                   Call
                 </button>
 
-                <button>
+                <button type="button" onClick={contactProvider}>
                   <MessageCircle size={15} />
                   Message
                 </button>
@@ -268,12 +420,61 @@ const PropertyDetails = () => {
 
                 <div>
                   <ShieldCheck size={14} />
-                  Property ID: RGM-00123
+                  Property ID: RGM-{String(providerProperty.id).padStart(5, "0")}
                 </div>
+                {session?.role === "customer" && (
+                  <button
+                    type="button"
+                    className="property-report-button"
+                    onClick={() => setIsReportFormOpen((open) => !open)}
+                  >
+                    Report this listing
+                  </button>
+                )}
               </div>
             </div>
           </aside>
         </section>
+        {(feedback || error) && <p className={error ? "property-action-error" : "property-action-success"} role={error ? "alert" : "status"}>{error || feedback}</p>}
+        {isViewingFormOpen && (
+          <form className="property-viewing-form" onSubmit={submitViewingRequest}>
+            <h2>Request a viewing</h2>
+            <label htmlFor="viewing-date">Preferred date</label>
+            <input id="viewing-date" type="date" required value={viewingDate} onChange={(event) => setViewingDate(event.target.value)} />
+            <label htmlFor="viewing-time">Preferred time</label>
+            <input id="viewing-time" type="time" required value={viewingTime} onChange={(event) => setViewingTime(event.target.value)} />
+            <label htmlFor="viewing-message">Message</label>
+            <textarea id="viewing-message" value={viewingMessage} onChange={(event) => setViewingMessage(event.target.value)} />
+            <button type="submit" className="request-viewing-button">Send Request</button>
+          </form>
+        )}
+        {isReportFormOpen && (
+          <form className="property-viewing-form" onSubmit={(event) => void submitReport(event)}>
+            <h2>Report this listing</h2>
+            <label htmlFor="report-reason">Reason</label>
+            <select
+              id="report-reason"
+              value={reportReason}
+              onChange={(event) => setReportReason(event.target.value as typeof reportReason)}
+            >
+              <option>Suspected scam</option>
+              <option>Incorrect information</option>
+              <option>Duplicate listing</option>
+              <option>Inappropriate content</option>
+              <option>Other</option>
+            </select>
+            <label htmlFor="report-description">Describe the issue</label>
+            <textarea
+              id="report-description"
+              required
+              minLength={10}
+              maxLength={5000}
+              value={reportDescription}
+              onChange={(event) => setReportDescription(event.target.value)}
+            />
+            <button type="submit" className="request-viewing-button">Submit Report</button>
+          </form>
+        )}
       </div>
     </main>
   );

@@ -1,14 +1,30 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import type { ProviderProperty } from '../../data/providerDatabase';
+import { updateDemoSessionProfile } from '../../data/demoSession';
+import { useConversations } from '../../data/conversations';
+import { useViewings } from '../../data/viewings';
+import { changePassword } from '../../services/authApi';
+import { fetchOwnedProperties } from '../../services/propertiesApi';
+import { fetchUserProfile, updateUserProfile } from '../../services/userProfileApi';
 
 const ProviderProfile = () => {
+  const navigate = useNavigate();
+  const viewings = useViewings();
+  const conversations = useConversations();
+  const [properties, setProperties] = useState<ProviderProperty[]>([]);
+  const [propertiesLoadError, setPropertiesLoadError] = useState('');
   const [formData, setFormData] = useState({
-    fullName: 'Sarah Jallow',
-    email: 'sarah.jallow@example.com',
-    phone: '+220 777 4455',
+    fullName: '',
+    email: '',
+    phone: '',
     accountType: 'Property Owner',
-    bio: 'Property owner providing quality residential properties in The Gambia.',
+    bio: '',
   });
+  const [isProfileLoading, setIsProfileLoading] = useState(true);
+  const [profileLoadError, setProfileLoadError] = useState('');
+  const [profileLoadAttempt, setProfileLoadAttempt] = useState(0);
+  const [isSavingProfile, setIsSavingProfile] = useState(false);
 
   const [passwordData, setPasswordData] = useState({
     currentPassword: '',
@@ -17,6 +33,46 @@ const ProviderProfile = () => {
   });
 
   const [saved, setSaved] = useState(false);
+  const [saveError, setSaveError] = useState('');
+  const [passwordNotice, setPasswordNotice] = useState('');
+  const [isChangingPassword, setIsChangingPassword] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    fetchOwnedProperties()
+      .then((items) => {
+        if (active) setProperties(items);
+      })
+      .catch((error: unknown) => {
+        if (active) setPropertiesLoadError(error instanceof Error ? error.message : 'Could not load your listings.');
+      });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    fetchUserProfile()
+      .then((profile) => {
+        if (!active) return;
+        setFormData({
+          fullName: profile.fullName,
+          email: profile.email,
+          phone: profile.phone,
+          accountType: 'Property Owner',
+          bio: profile.bio,
+        });
+        setProfileLoadError('');
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          setProfileLoadError(error instanceof Error ? error.message : 'Could not load your profile.');
+        }
+      })
+      .finally(() => {
+        if (active) setIsProfileLoading(false);
+      });
+    return () => { active = false; };
+  }, [profileLoadAttempt]);
 
   const handleChange = (
     event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
@@ -42,137 +98,67 @@ const ProviderProfile = () => {
     }));
   };
 
-  const handleProfileSubmit = (event: React.FormEvent) => {
+  const handleProfileSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
-
-    console.log('Updated provider profile:', formData);
-
-    setSaved(true);
-
-    setTimeout(() => {
+    setIsSavingProfile(true);
+    setSaveError('');
+    setSaved(false);
+    try {
+      const updatedProfile = await updateUserProfile({
+        fullName: formData.fullName.trim(),
+        email: formData.email.trim(),
+        phone: formData.phone.trim(),
+        bio: formData.bio.trim(),
+      });
+      setFormData((current) => ({
+        ...current,
+        fullName: updatedProfile.fullName,
+        email: updatedProfile.email,
+        phone: updatedProfile.phone,
+        bio: updatedProfile.bio,
+      }));
+      updateDemoSessionProfile({
+        name: updatedProfile.fullName,
+        email: updatedProfile.email,
+      });
+      setSaved(true);
+    } catch (error: unknown) {
       setSaved(false);
-    }, 3000);
+      setSaveError(error instanceof Error ? error.message : 'Could not save your profile.');
+    } finally {
+      setIsSavingProfile(false);
+    }
   };
 
-  const handlePasswordSubmit = (event: React.FormEvent) => {
+  const handlePasswordSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
 
-    if (
-      !passwordData.currentPassword ||
-      !passwordData.newPassword ||
-      !passwordData.confirmPassword
-    ) {
-      alert('Please fill in all password fields.');
+    if (passwordData.newPassword.length < 8) {
+      setPasswordNotice('New password must be at least 8 characters.');
       return;
     }
 
-    if (
-      passwordData.newPassword !== passwordData.confirmPassword
-    ) {
-      alert('New passwords do not match.');
+    if (passwordData.newPassword !== passwordData.confirmPassword) {
+      setPasswordNotice('New passwords do not match.');
       return;
     }
 
-    console.log('Password update:', passwordData);
-
-    alert('Password updated successfully.');
-
-    setPasswordData({
-      currentPassword: '',
-      newPassword: '',
-      confirmPassword: '',
-    });
+    setIsChangingPassword(true);
+    setPasswordNotice('');
+    try {
+      await changePassword(passwordData.currentPassword, passwordData.newPassword);
+      setPasswordData({ currentPassword: '', newPassword: '', confirmPassword: '' });
+      setPasswordNotice('Password updated. Other sessions have been signed out.');
+    } catch (error: unknown) {
+      setPasswordNotice(error instanceof Error ? error.message : 'Could not update your password.');
+    } finally {
+      setIsChangingPassword(false);
+    }
   };
 
   return (
-    <div className="provider-page">
-      {/* Sidebar */}
-      <aside className="provider-sidebar">
-        <div className="provider-sidebar-header">
-          <div className="provider-logo">RentGM</div>
-          <p>Provider Portal</p>
-        </div>
-
-        <div className="provider-profile">
-          <div className="provider-avatar">SJ</div>
-
-          <div>
-            <h3>Sarah Jallow</h3>
-            <span>Property Owner</span>
-          </div>
-        </div>
-
-        <nav className="provider-sidebar-nav">
-          <Link
-            to="/provider/dashboard"
-            className="provider-nav-item"
-          >
-            <span>▦</span>
-            Dashboard
-          </Link>
-
-          <Link
-            to="/provider/properties"
-            className="provider-nav-item"
-          >
-            <span>⌂</span>
-            My Properties
-          </Link>
-
-          <Link
-            to="/provider/properties/add"
-            className="provider-nav-item"
-          >
-            <span>＋</span>
-            Add Property
-          </Link>
-
-          <Link
-            to="/provider/viewings"
-            className="provider-nav-item"
-          >
-            <span>◷</span>
-            Viewing Requests
-            <span className="provider-nav-badge">2</span>
-          </Link>
-
-          <Link
-            to="/provider/messages"
-            className="provider-nav-item"
-          >
-            <span>✉</span>
-            Messages
-            <span className="provider-nav-badge">3</span>
-          </Link>
-
-          <Link
-            to="/provider/profile"
-            className="provider-nav-item active"
-          >
-            <span>◯</span>
-            Profile
-          </Link>
-        </nav>
-
-        <div className="provider-sidebar-bottom">
-          <Link
-            to="/properties"
-            className="provider-browse-link"
-          >
-            <span>⌕</span>
-            Browse Properties
-          </Link>
-
-          <button className="provider-signout">
-            <span>↪</span>
-            Sign Out
-          </button>
-        </div>
-      </aside>
-
-      {/* Main */}
       <main className="provider-main">
-        <header className="provider-topbar">
+        <header className="provider-header">
           <div>
             <h1>Profile Settings</h1>
             <p>
@@ -180,10 +166,6 @@ const ProviderProfile = () => {
             </p>
           </div>
 
-          <button className="provider-notification">
-            ♧
-            <span></span>
-          </button>
         </header>
 
         <div className="provider-profile-content">
@@ -192,8 +174,8 @@ const ProviderProfile = () => {
             <div className="provider-large-avatar">SJ</div>
 
             <div className="provider-profile-header-info">
-              <h2>Sarah Jallow</h2>
-              <p>Property Owner</p>
+              <h2>{formData.fullName || 'Provider profile'}</h2>
+              <p>{formData.accountType}</p>
 
               <span className="provider-profile-status">
                 ● Active Provider
@@ -217,9 +199,25 @@ const ProviderProfile = () => {
               </div>
             </div>
 
+            {isProfileLoading && <p role="status">Loading your profile...</p>}
+            {profileLoadError && (
+              <div className="provider-action-error" role="alert">
+                <span>{profileLoadError}</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setProfileLoadError('');
+                    setIsProfileLoading(true);
+                    setProfileLoadAttempt((attempt) => attempt + 1);
+                  }}
+                >
+                  Retry
+                </button>
+              </div>
+            )}
             <form
               className="provider-profile-form"
-              onSubmit={handleProfileSubmit}
+              onSubmit={(event) => void handleProfileSubmit(event)}
             >
               <div className="provider-form-grid">
                 <div className="provider-form-group">
@@ -231,6 +229,9 @@ const ProviderProfile = () => {
                     type="text"
                     value={formData.fullName}
                     onChange={handleChange}
+                    required
+                    maxLength={120}
+                    disabled={isProfileLoading || Boolean(profileLoadError) || isSavingProfile}
                   />
                 </div>
 
@@ -243,6 +244,9 @@ const ProviderProfile = () => {
                     type="email"
                     value={formData.email}
                     onChange={handleChange}
+                    required
+                    maxLength={254}
+                    disabled={isProfileLoading || Boolean(profileLoadError) || isSavingProfile}
                   />
                 </div>
 
@@ -255,6 +259,8 @@ const ProviderProfile = () => {
                     type="tel"
                     value={formData.phone}
                     onChange={handleChange}
+                    maxLength={40}
+                    disabled={isProfileLoading || Boolean(profileLoadError) || isSavingProfile}
                   />
                 </div>
 
@@ -286,11 +292,14 @@ const ProviderProfile = () => {
                     value={formData.bio}
                     onChange={handleChange}
                     placeholder="Tell property seekers a little about yourself..."
+                    maxLength={2000}
+                    disabled={isProfileLoading || Boolean(profileLoadError) || isSavingProfile}
                   />
                 </div>
               </div>
 
               <div className="provider-profile-actions">
+                {saveError && <span className="provider-action-error" role="alert">{saveError}</span>}
                 {saved && (
                   <span className="provider-save-success">
                     ✓ Changes saved successfully
@@ -300,8 +309,9 @@ const ProviderProfile = () => {
                 <button
                   type="submit"
                   className="provider-primary-button"
+                  disabled={isProfileLoading || Boolean(profileLoadError) || isSavingProfile}
                 >
-                  Save Changes
+                  {isSavingProfile ? 'Saving...' : 'Save Changes'}
                 </button>
               </div>
             </form>
@@ -317,27 +327,28 @@ const ProviderProfile = () => {
             </div>
 
             <div className="provider-profile-stats">
+              {propertiesLoadError && <p className="provider-action-error" role="alert">{propertiesLoadError}</p>}
               <div className="provider-profile-stat">
                 <span>Properties</span>
-                <strong>8</strong>
+                <strong>{properties.length}</strong>
                 <small>Total listings</small>
               </div>
 
               <div className="provider-profile-stat">
                 <span>Active Listings</span>
-                <strong>6</strong>
+                <strong>{properties.filter((property) => property.status === 'Active').length}</strong>
                 <small>Currently available</small>
               </div>
 
               <div className="provider-profile-stat">
                 <span>Viewings</span>
-                <strong>24</strong>
+                <strong>{viewings.length}</strong>
                 <small>Total requests</small>
               </div>
 
               <div className="provider-profile-stat">
                 <span>Messages</span>
-                <strong>47</strong>
+                <strong>{conversations.length}</strong>
                 <small>Conversations</small>
               </div>
             </div>
@@ -370,6 +381,9 @@ const ProviderProfile = () => {
                   value={passwordData.currentPassword}
                   onChange={handlePasswordChange}
                   placeholder="Enter current password"
+                  required
+                  maxLength={128}
+                  autoComplete="current-password"
                 />
               </div>
 
@@ -386,6 +400,10 @@ const ProviderProfile = () => {
                     value={passwordData.newPassword}
                     onChange={handlePasswordChange}
                     placeholder="Enter new password"
+                    required
+                    minLength={8}
+                    maxLength={128}
+                    autoComplete="new-password"
                   />
                 </div>
 
@@ -401,6 +419,10 @@ const ProviderProfile = () => {
                     value={passwordData.confirmPassword}
                     onChange={handlePasswordChange}
                     placeholder="Confirm new password"
+                    required
+                    minLength={8}
+                    maxLength={128}
+                    autoComplete="new-password"
                   />
                 </div>
               </div>
@@ -408,9 +430,11 @@ const ProviderProfile = () => {
               <button
                 type="submit"
                 className="provider-secondary-button"
+                disabled={isChangingPassword}
               >
-                Update Password
+                {isChangingPassword ? 'Updating...' : 'Update Password'}
               </button>
+              {passwordNotice && <p className="provider-action-error" role="status">{passwordNotice}</p>}
             </form>
           </section>
 
@@ -432,7 +456,7 @@ const ProviderProfile = () => {
                 );
 
                 if (confirmed) {
-                  console.log('Provider signed out');
+                  navigate('/login');
                 }
               }}
             >
@@ -441,7 +465,6 @@ const ProviderProfile = () => {
           </section>
         </div>
       </main>
-    </div>
   );
 };
 

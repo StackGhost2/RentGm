@@ -1,7 +1,7 @@
-import { Link } from 'react-router-dom';
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
-  Home,
   Lock,
   Mail,
   Phone,
@@ -9,9 +9,44 @@ import {
   User,
 } from 'lucide-react';
 
+import RentGMLogo from '../../components/common/RentGMLogo';
+import { setDemoSession } from '../../data/demoSession';
+import { initializeAccountData } from '../../data/initializeAccountData';
+import { registerAccount } from '../../services/authApi';
 import './Auth.css';
 
 const Register = () => {
+  const navigate = useNavigate();
+  const [error, setError] = useState('');
+
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    const name = String(data.get('fullName') ?? '').trim();
+    const email = String(data.get('email') ?? '').trim();
+    const phone = String(data.get('phone') ?? '').trim();
+    const roleValue = String(data.get('role') ?? 'CUSTOMER');
+    if (!name || !email || !phone || String(data.get('password') ?? '').length < 8) {
+      setError('Complete all required fields and use a password with at least 8 characters.');
+      return;
+    }
+    setError('');
+    try {
+      const session = await registerAccount({
+        fullName: name,
+        email,
+        phone,
+        password: String(data.get('password') ?? ''),
+        role: roleValue === 'CUSTOMER' ? 'CUSTOMER' : 'PROVIDER',
+      });
+      setDemoSession(session);
+      void initializeAccountData(session);
+      navigate(`/${session.role}`);
+    } catch (registrationError: unknown) {
+      setError(registrationError instanceof Error ? registrationError.message : 'Could not create an account.');
+    }
+  };
+
   return (
     <main className="auth-page">
 
@@ -22,11 +57,7 @@ const Register = () => {
         <div className="auth-brand-panel">
 
           <Link to="/" className="auth-logo">
-            <span className="auth-logo-icon">
-              <Home size={18} />
-            </span>
-
-            <span>RentGM</span>
+            <RentGMLogo />
           </Link>
 
           <div className="auth-brand-content">
@@ -77,11 +108,7 @@ const Register = () => {
 
             <div className="auth-mobile-logo">
               <Link to="/" className="auth-logo">
-                <span className="auth-logo-icon">
-                  <Home size={17} />
-                </span>
-
-                <span>RentGM</span>
+                <RentGMLogo />
               </Link>
             </div>
 
@@ -95,7 +122,10 @@ const Register = () => {
 
             </div>
 
-            <form className="auth-form">
+            <form className="auth-form" onSubmit={handleSubmit}>
+              <p className="auth-demo-notice">
+                Create a customer or provider account. Admin accounts are created separately.
+              </p>
 
               <div className="form-group">
 
@@ -109,8 +139,10 @@ const Register = () => {
 
                   <input
                     id="fullName"
+                    name="fullName"
                     type="text"
                     placeholder="Your full name"
+                    required
                   />
 
                 </div>
@@ -129,8 +161,10 @@ const Register = () => {
 
                   <input
                     id="email"
+                    name="email"
                     type="email"
                     placeholder="you@example.com"
+                    required
                   />
 
                 </div>
@@ -149,8 +183,10 @@ const Register = () => {
 
                   <input
                     id="phone"
+                    name="phone"
                     type="tel"
                     placeholder="+220 XXX XXXX"
+                    required
                   />
 
                 </div>
@@ -171,6 +207,7 @@ const Register = () => {
                       type="radio"
                       name="role"
                       value="CUSTOMER"
+                      required
                       defaultChecked
                     />
 
@@ -227,8 +264,11 @@ const Register = () => {
 
                   <input
                     id="registerPassword"
+                    name="password"
                     type="password"
                     placeholder="Create a password"
+                    minLength={8}
+                    required
                   />
 
                 </div>
@@ -240,6 +280,7 @@ const Register = () => {
                 <input
                   id="terms"
                   type="checkbox"
+                  required
                 />
 
                 <label htmlFor="terms">
@@ -255,6 +296,7 @@ const Register = () => {
                 Create Account
                 <ArrowRight size={17} />
               </button>
+              {error && <p className="auth-error" role="alert">{error}</p>}
 
             </form>
 

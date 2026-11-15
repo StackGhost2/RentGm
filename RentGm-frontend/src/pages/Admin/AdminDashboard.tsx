@@ -1,35 +1,67 @@
 
 import { Link } from 'react-router-dom';
+import { useEffect, useState } from 'react';
 import AdminLayout from '../../components/admin/AdminLayout';
-import { useAdminDatabase } from '../../data/useAdminDatabase';
-import { useProviderDatabase } from '../../data/providerDatabase';
+import type { AdminProperty, AdminReport, AdminUser } from '../../data/adminDatabase';
+import { fetchAdminReports, fetchAdminUsers } from '../../services/adminApi';
+import { fetchAdminProperties } from '../../services/adminPropertiesApi';
 
 const AdminDashboard = () => {
-  const database = useAdminDatabase();
-  const providerDatabase = useProviderDatabase();
-  const recentUsers = database.users.slice(0, 4);
-  const pendingProperties = providerDatabase.properties
+  const [properties, setProperties] = useState<AdminProperty[]>([]);
+  const [users, setUsers] = useState<AdminUser[]>([]);
+  const [reports, setReports] = useState<AdminReport[]>([]);
+  const [loadError, setLoadError] = useState('');
+  const [isLoading, setIsLoading] = useState(true);
+  const [reloadKey, setReloadKey] = useState(0);
+  useEffect(() => {
+    let isCurrent = true;
+    Promise.all([fetchAdminProperties(), fetchAdminUsers(), fetchAdminReports()])
+      .then(([adminProperties, adminUsers, adminReports]) => {
+        if (!isCurrent) return;
+        setProperties(adminProperties);
+        setUsers(adminUsers);
+        setReports(adminReports);
+        setLoadError('');
+      })
+      .catch((error: unknown) => {
+        if (isCurrent) {
+          setLoadError(error instanceof Error ? error.message : 'Could not load admin dashboard data.');
+        }
+      })
+      .finally(() => {
+        if (isCurrent) setIsLoading(false);
+      });
+    return () => {
+      isCurrent = false;
+    };
+  }, [reloadKey]);
+  const recentUsers = users.slice(0, 4);
+  const pendingProperties = properties
     .filter((property) => property.status === 'Pending')
     .map((property) => ({
       ...property,
-      owner: providerDatabase.profile.fullName,
       price: `D${property.price.toLocaleString('en-GM')}/month`,
     }));
-  const recentReports = database.reports.slice(0, 3).map((report) => ({
+  const recentReports = reports.slice(0, 3).map((report) => ({
     id: report.id,
     property: report.propertyTitle,
     reason: report.reason,
     reporter: report.reportedBy,
     priority: report.status === 'Open' ? 'High' : 'Medium',
   }));
-  const stats = database.dashboardStats.map((stat) => {
+  const stats = [
+    { label: 'Total Users', icon: '♙', color: 'green' },
+    { label: 'Total Properties', icon: '⌂', color: 'blue' },
+    { label: 'Pending Approvals', icon: '✓', color: 'orange' },
+    { label: 'Unresolved Reports', icon: '⚑', color: 'red' },
+  ].map((stat) => {
     const valueByLabel: Record<string, number> = {
-      'Total Users': database.users.length,
-      'Total Properties': providerDatabase.properties.length,
-      'Pending Approvals': providerDatabase.properties.filter(
+      'Total Users': users.length,
+      'Total Properties': properties.length,
+      'Pending Approvals': properties.filter(
         (property) => property.status === 'Pending',
       ).length,
-      'Unresolved Reports': database.reports.filter(
+      'Unresolved Reports': reports.filter(
         (report) => report.status === 'Open' || report.status === 'Investigating',
       ).length,
     };
@@ -50,6 +82,17 @@ const AdminDashboard = () => {
 
   return (
     <AdminLayout>
+        {loadError && (
+          <div className="admin-notice" role="alert">
+            <span>{loadError}</span>
+            <button type="button" onClick={() => {
+              setIsLoading(true);
+              setLoadError('');
+              setReloadKey((key) => key + 1);
+            }}>Retry</button>
+          </div>
+        )}
+        {isLoading && <p role="status">Loading dashboard data...</p>}
         <section className="admin-welcome">
           {/*
             Welcome banner gives the page a human-friendly introduction and frames
@@ -305,7 +348,7 @@ const AdminDashboard = () => {
             signals that the current data is demo content rather than production data.
           */}
           <span>© 2026 RentGM Administration</span>
-          <span>Admin Portal · Demo data</span>
+          <span>Admin Portal · Live data</span>
         </footer>
     </AdminLayout>
   );

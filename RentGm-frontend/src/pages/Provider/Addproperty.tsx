@@ -1,24 +1,66 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import type { ProviderProperty } from '../../data/providerDatabase';
+import {
+  createOwnedProperty,
+  fetchOwnedProperty,
+  uploadPropertyImages,
+  updateOwnedProperty,
+  type PropertyInput,
+} from '../../services/propertiesApi';
 import './Provider.css';
 
+const toFormData = (property?: ProviderProperty) => ({
+  title: property?.title ?? '',
+  description: property?.description ?? '',
+  propertyType: property?.type.toUpperCase().replaceAll(' ', '_') ?? '',
+  price: property ? String(property.price) : '',
+  bedrooms: property ? String(property.bedrooms) : '',
+  bathrooms: property ? String(property.bathrooms) : '',
+  area: property ? String(property.area) : '',
+  location: property?.location.split(',')[0].trim().toUpperCase().replaceAll(' ', '_') ?? '',
+  address: property?.address ?? '',
+  furnished: property?.furnished.toUpperCase().replaceAll('-', '_') ?? '',
+});
+
 const AddProperty = () => {
-  const [formData, setFormData] = useState({
-    title: '',
-    description: '',
-    propertyType: '',
-    price: '',
-    bedrooms: '',
-    bathrooms: '',
-    area: '',
-    location: '',
-    address: '',
-    furnished: '',
-  });
-
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const [existingProperty, setExistingProperty] = useState<ProviderProperty>();
+  const [loadedPropertyId, setLoadedPropertyId] = useState<string>();
+  const isLoading = Boolean(id && loadedPropertyId !== id);
+  const [formData, setFormData] = useState(() => toFormData());
   const [amenities, setAmenities] = useState<string[]>([]);
-
   const [images, setImages] = useState<File[]>([]);
+  const imagePreviews = useMemo(
+    () => images.map((image) => URL.createObjectURL(image)),
+    [images],
+  );
+  const [saveError, setSaveError] = useState('');
+
+  useEffect(() => () => imagePreviews.forEach((preview) => URL.revokeObjectURL(preview)), [imagePreviews]);
+
+  useEffect(() => {
+    if (!id) return;
+    let isCurrent = true;
+    fetchOwnedProperty(id)
+      .then((property) => {
+        if (!isCurrent) return;
+        setExistingProperty(property);
+        setFormData(toFormData(property));
+        setAmenities(property.amenities);
+      })
+      .catch((error: unknown) => {
+        if (!isCurrent) return;
+        setSaveError(error instanceof Error ? error.message : 'Could not load this property.');
+      })
+      .finally(() => {
+        if (isCurrent) setLoadedPropertyId(id);
+      });
+    return () => {
+      isCurrent = false;
+    };
+  }, [id]);
 
   const availableAmenities = [
     'Parking',
@@ -58,23 +100,74 @@ const AddProperty = () => {
     e: React.ChangeEvent<HTMLInputElement>
   ) => {
     if (!e.target.files) return;
-
-    setImages(Array.from(e.target.files));
+    const selectedImages = Array.from(e.target.files);
+    if (
+      selectedImages.length > 5 ||
+      selectedImages.reduce((total, file) => total + file.size, 0) > 6_000_000 ||
+      selectedImages.some((file) => !['image/jpeg', 'image/png', 'image/webp', 'image/avif'].includes(file.type))
+    ) {
+      setSaveError('Choose up to 5 images with a combined size under 6 MB.');
+      return;
+    }
+    setImages(selectedImages);
+    setSaveError('');
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    console.log({
-      ...formData,
-      amenities,
-      images,
-    });
+    try {
+      const uploadedImages = images.length ? await uploadPropertyImages(images) : [];
+      const propertyData: PropertyInput = {
+        title: formData.title.trim(),
+        description: formData.description.trim(),
+        type: formData.propertyType.replaceAll('_', ' ').toLowerCase().replace(/\b\w/g, (char) => char.toUpperCase()),
+        price: Number(formData.price),
+        bedrooms: Number(formData.bedrooms),
+        bathrooms: Number(formData.bathrooms),
+        area: Number(formData.area || 0),
+        location: existingProperty?.location.split(',')[0].trim().toUpperCase() === formData.location
+          ? existingProperty.location
+          : formData.location.replaceAll('_', ' ').toLowerCase().replace(/\b\w/g, (char) => char.toUpperCase()),
+        address: formData.address.trim(),
+        furnished: formData.furnished.replaceAll('_', ' ').toLowerCase().replace(/\b\w/g, (char) => char.toUpperCase()),
+        amenities,
+        images: uploadedImages.length ? uploadedImages : existingProperty?.images ?? [],
+      };
 
-    alert('Property form submitted successfully!');
+      if (existingProperty) {
+        await updateOwnedProperty(existingProperty.id, propertyData);
+      } else {
+        await createOwnedProperty(propertyData);
+      }
+      navigate('/provider/properties');
+    } catch (error) {
+      setSaveError(error instanceof Error
+        ? `Could not save the property: ${error.message}`
+        : 'Could not save the property. Please try again.');
+    }
   };
 
+  if (isLoading) {
+    return <main className="provider-main"><div className="provider-page"><p role="status">Loading property...</p></div></main>;
+  }
+
+  if (id && !existingProperty) {
+    return (
+      <main className="provider-main">
+        <div className="provider-page">
+          <h1>Property not found</h1>
+          <p>{saveError || 'The listing may have been removed or does not belong to your account.'}</p>
+          <Link to="/provider/properties" className="provider-secondary-btn">
+            Back to Properties
+          </Link>
+        </div>
+      </main>
+    );
+  }
+
   return (
+    <main className="provider-main">
     <div className="provider-page">
 
       {/* Header */}
@@ -85,11 +178,9 @@ const AddProperty = () => {
             Dashboard / My Properties / Add Property
           </p>
 
-          <h1>Add New Property</h1>
+          <h1>{existingProperty ? 'Edit Property' : 'Add New Property'}</h1>
 
-          <p>
-            Add a rental property to your RentGM listings.
-          </p>
+          <p>Add a rental property to your RentGM listings. New and resubmitted listings require admin approval.</p>
         </div>
 
         <Link
@@ -105,6 +196,7 @@ const AddProperty = () => {
         className="add-property-form"
         onSubmit={handleSubmit}
       >
+        {saveError && <p className="provider-action-error" role="alert">{saveError}</p>}
 
         {/* ================================
             BASIC INFORMATION
@@ -259,7 +351,7 @@ const AddProperty = () => {
                   id="price"
                   name="price"
                   type="number"
-                  min="0"
+                  min="1"
                   placeholder="12000"
                   value={formData.price}
                   onChange={handleChange}
@@ -493,7 +585,7 @@ const AddProperty = () => {
 
             <input
               type="file"
-              accept="image/*"
+              accept="image/jpeg,image/png,image/webp,image/avif"
               multiple
               onChange={handleImageChange}
             />
@@ -507,7 +599,7 @@ const AddProperty = () => {
             </strong>
 
             <span>
-              PNG, JPG or WEBP · Multiple images allowed
+              PNG, JPG, WEBP or AVIF · Up to 5 images, 6 MB total
             </span>
 
           </label>
@@ -521,7 +613,7 @@ const AddProperty = () => {
                   key={`${image.name}-${index}`}
                 >
                   <img
-                    src={URL.createObjectURL(image)}
+                    src={imagePreviews[index]}
                     alt={`Property ${index + 1}`}
                   />
                 </div>
@@ -549,13 +641,14 @@ const AddProperty = () => {
             type="submit"
             className="provider-primary-btn"
           >
-            Publish Property
+            {existingProperty ? 'Save Changes' : 'Publish Property'}
           </button>
 
         </div>
 
       </form>
     </div>
+    </main>
   );
 };
 

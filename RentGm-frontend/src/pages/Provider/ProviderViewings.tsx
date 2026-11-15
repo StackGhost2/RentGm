@@ -1,146 +1,32 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { updateViewingRequest, useViewings } from '../../data/viewings';
+import type { ViewingStatus } from '../../services/viewingsApi';
 import './Provider.css';
 
-type ViewingStatus =
-  | 'Pending'
-  | 'Confirmed'
-  | 'Completed'
-  | 'Rejected'
-  | 'Cancelled';
-
-interface ViewingRequest {
-  id: number;
-  customer: string;
-  initials: string;
-  phone: string;
-  property: string;
-  propertyId: number;
-  date: string;
-  time: string;
-  message: string;
-  status: ViewingStatus;
-}
-
-const initialRequests: ViewingRequest[] = [
-  {
-    id: 1,
-    customer: 'Fatou Jallow',
-    initials: 'FJ',
-    phone: '+220 777 1234',
-    property: 'Modern 2 Bedroom Apartment',
-    propertyId: 1,
-    date: 'October 7, 2026',
-    time: '10:30 AM',
-    message:
-      'I am interested in the apartment and would like to view it before making a decision.',
-    status: 'Pending',
-  },
-  {
-    id: 2,
-    customer: 'Ousman Touray',
-    initials: 'OT',
-    phone: '+220 765 4321',
-    property: 'Spacious Family House',
-    propertyId: 2,
-    date: 'October 8, 2026',
-    time: '2:00 PM',
-    message:
-      'I would like to see the house with my family.',
-    status: 'Pending',
-  },
-  {
-    id: 3,
-    customer: 'Mariama Bah',
-    initials: 'MB',
-    phone: '+220 712 9876',
-    property: 'Sea View Apartment',
-    propertyId: 3,
-    date: 'October 5, 2026',
-    time: '4:00 PM',
-    message:
-      'Looking forward to viewing the apartment.',
-    status: 'Confirmed',
-  },
-  {
-    id: 4,
-    customer: 'Lamin Sanyang',
-    initials: 'LS',
-    phone: '+220 701 4567',
-    property: 'Modern 2 Bedroom Apartment',
-    propertyId: 1,
-    date: 'September 28, 2026',
-    time: '11:00 AM',
-    message:
-      'Thank you for arranging the viewing.',
-    status: 'Completed',
-  },
-  {
-    id: 5,
-    customer: 'Awa Ceesay',
-    initials: 'AC',
-    phone: '+220 776 8899',
-    property: 'Spacious Family House',
-    propertyId: 2,
-    date: 'September 25, 2026',
-    time: '3:30 PM',
-    message:
-      'Unfortunately I will not be able to attend.',
-    status: 'Cancelled',
-  },
-  {
-    id: 6,
-    customer: 'Ebrima Conteh',
-    initials: 'EC',
-    phone: '+220 755 3344',
-    property: 'Sea View Apartment',
-    propertyId: 3,
-    date: 'September 22, 2026',
-    time: '10:00 AM',
-    message:
-      'I am interested in this property.',
-    status: 'Rejected',
-  },
-];
-
 const ProviderViewings = () => {
-  const [requests, setRequests] =
-    useState<ViewingRequest[]>(initialRequests);
-
+  const requests = useViewings();
   const [activeFilter, setActiveFilter] = useState('All');
+  const [selectedRequestId, setSelectedRequestId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState('');
+  const [isUpdating, setIsUpdating] = useState<string | null>(null);
+  const selectedRequest = requests.find((request) => request.id === selectedRequestId) ?? null;
+  const selectedPreferredAt = selectedRequest ? new Date(selectedRequest.preferredAt) : null;
 
-  const [selectedRequest, setSelectedRequest] =
-    useState<ViewingRequest | null>(null);
-
-  const handleAccept = (id: number) => {
-    setRequests((currentRequests) =>
-      currentRequests.map((request) =>
-        request.id === id
-          ? { ...request, status: 'Confirmed' }
-          : request
-      )
-    );
+  const updateViewing = async (id: string, status: Exclude<ViewingStatus, 'Pending'>) => {
+    setIsUpdating(id);
+    try {
+      await updateViewingRequest(id, status);
+      setActionError('');
+    } catch (error: unknown) {
+      setActionError(error instanceof Error ? error.message : 'Could not save this viewing update.');
+    } finally {
+      setIsUpdating(null);
+    }
   };
-
-  const handleReject = (id: number) => {
-    setRequests((currentRequests) =>
-      currentRequests.map((request) =>
-        request.id === id
-          ? { ...request, status: 'Rejected' }
-          : request
-      )
-    );
-  };
-
-  const handleComplete = (id: number) => {
-    setRequests((currentRequests) =>
-      currentRequests.map((request) =>
-        request.id === id
-          ? { ...request, status: 'Completed' }
-          : request
-      )
-    );
-  };
+  const handleAccept = (id: string) => updateViewing(id, 'Confirmed');
+  const handleReject = (id: string) => updateViewing(id, 'Rejected');
+  const handleComplete = (id: string) => updateViewing(id, 'Completed');
 
   const filteredRequests =
     activeFilter === 'All'
@@ -162,6 +48,7 @@ const ProviderViewings = () => {
   ).length;
 
   return (
+    <main className="provider-main">
     <div className="provider-page">
 
       {/* Header */}
@@ -208,6 +95,7 @@ const ProviderViewings = () => {
 
       {/* Main */}
       <section className="provider-properties-container">
+        {actionError && <p className="provider-action-error" role="alert">{actionError}</p>}
 
         {/* Filters */}
         <div className="provider-viewing-filters">
@@ -249,7 +137,9 @@ const ProviderViewings = () => {
         {/* Requests */}
         <div className="provider-viewing-requests">
 
-          {filteredRequests.map((request) => (
+          {filteredRequests.map((request) => {
+            const preferredAt = new Date(request.preferredAt);
+            return (
             <article
               className="provider-viewing-request"
               key={request.id}
@@ -259,13 +149,13 @@ const ProviderViewings = () => {
               <div className="provider-request-customer">
 
                 <div className="provider-customer-avatar large">
-                  {request.initials}
+                  {request.initials ?? 'CU'}
                 </div>
 
                 <div>
-                  <h3>{request.customer}</h3>
+                  <h3>{request.customer ?? 'Customer'}</h3>
 
-                  <p>{request.phone}</p>
+                  <p>{request.phone ?? ''}</p>
                 </div>
 
               </div>
@@ -294,9 +184,9 @@ const ProviderViewings = () => {
                   Requested Viewing
                 </span>
 
-                <strong>{request.date}</strong>
+                <strong>{preferredAt.toLocaleDateString('en-GM', { dateStyle: 'full' })}</strong>
 
-                <span>{request.time}</span>
+                <span>{preferredAt.toLocaleTimeString('en-GM', { hour: 'numeric', minute: '2-digit' })}</span>
 
               </div>
 
@@ -322,8 +212,9 @@ const ProviderViewings = () => {
                   <>
                     <button
                       className="provider-accept-btn"
+                      disabled={isUpdating === request.id}
                       onClick={() =>
-                        handleAccept(request.id)
+                        void handleAccept(request.id)
                       }
                     >
                       Accept
@@ -331,8 +222,9 @@ const ProviderViewings = () => {
 
                     <button
                       className="provider-reject-btn"
+                      disabled={isUpdating === request.id}
                       onClick={() =>
-                        handleReject(request.id)
+                        void handleReject(request.id)
                       }
                     >
                       Reject
@@ -354,7 +246,7 @@ const ProviderViewings = () => {
                 <button
                   className="provider-view-request-btn"
                   onClick={() =>
-                    setSelectedRequest(request)
+                    setSelectedRequestId(request.id)
                   }
                 >
                   Details
@@ -363,7 +255,8 @@ const ProviderViewings = () => {
               </div>
 
             </article>
-          ))}
+            );
+          })}
 
           {filteredRequests.length === 0 && (
             <div className="provider-empty-state">
@@ -385,7 +278,7 @@ const ProviderViewings = () => {
       {selectedRequest && (
         <div
           className="provider-modal-overlay"
-          onClick={() => setSelectedRequest(null)}
+          onClick={() => setSelectedRequestId(null)}
         >
           <div
             className="provider-modal"
@@ -397,7 +290,7 @@ const ProviderViewings = () => {
             <button
               className="provider-modal-close"
               onClick={() =>
-                setSelectedRequest(null)
+                setSelectedRequestId(null)
               }
             >
               ×
@@ -417,7 +310,6 @@ const ProviderViewings = () => {
             </div>
 
             <div className="provider-modal-details">
-
               <div>
                 <span>Property</span>
                 <strong>
@@ -428,21 +320,21 @@ const ProviderViewings = () => {
               <div>
                 <span>Date</span>
                 <strong>
-                  {selectedRequest.date}
+                  {selectedPreferredAt?.toLocaleDateString('en-GM', { dateStyle: 'full' })}
                 </strong>
               </div>
 
               <div>
                 <span>Time</span>
                 <strong>
-                  {selectedRequest.time}
+                  {selectedPreferredAt?.toLocaleTimeString('en-GM', { hour: 'numeric', minute: '2-digit' })}
                 </strong>
               </div>
 
               <div>
                 <span>Phone</span>
                 <strong>
-                  {selectedRequest.phone}
+                  {selectedRequest.phone ?? ''}
                 </strong>
               </div>
 
@@ -461,8 +353,8 @@ const ProviderViewings = () => {
                 <button
                   className="provider-reject-btn"
                   onClick={() => {
-                    handleReject(selectedRequest.id);
-                    setSelectedRequest(null);
+                    void handleReject(selectedRequest.id);
+                    setSelectedRequestId(null);
                   }}
                 >
                   Reject Request
@@ -471,8 +363,8 @@ const ProviderViewings = () => {
                 <button
                   className="provider-accept-btn"
                   onClick={() => {
-                    handleAccept(selectedRequest.id);
-                    setSelectedRequest(null);
+                    void handleAccept(selectedRequest.id);
+                    setSelectedRequestId(null);
                   }}
                 >
                   Accept Request
@@ -486,6 +378,7 @@ const ProviderViewings = () => {
       )}
 
     </div>
+    </main>
   );
 };
 

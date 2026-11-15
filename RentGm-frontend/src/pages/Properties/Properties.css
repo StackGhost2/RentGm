@@ -239,7 +239,14 @@
   color: var(--text-light);
 }
 
+.filter-error {
+  margin-top: 8px;
+  color: var(--danger);
+  font-size: 11px;
+}
+
 .apply-filter-button {
+  display: none;
   width: 100%;
 
   margin-top: 18px;
@@ -272,6 +279,12 @@
   justify-content: space-between;
 
   margin-bottom: 17px;
+}
+
+.results-summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
 
 .results-toolbar p {
@@ -312,6 +325,19 @@
   cursor: pointer;
 }
 
+.mobile-filter-toggle {
+  display: none;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: white;
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
 /* =========================
    PROPERTY GRID
 ========================= */
@@ -322,27 +348,26 @@
   gap: 18px;
 }
 
-/* .listing-card {
+.listing-card {
   overflow: hidden;
-
   background: white;
-
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-
   box-shadow: var(--shadow-sm);
-
   transition:
     transform 0.2s ease,
     box-shadow 0.2s ease;
-} */
-.listing-card {
-  color: inherit;
-  text-decoration: none;
 }
-.listing-card:hover {
+
+.listing-card:hover,
+.listing-card:focus-within {
   transform: translateY(-3px);
   box-shadow: var(--shadow-md);
+}
+
+.listing-image-wrapper > a {
+  display: block;
+  height: 100%;
 }
 
 .listing-image-wrapper {
@@ -360,6 +385,17 @@
   object-fit: cover;
 
   transition: transform 0.3s ease;
+}
+
+.listing-image-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f0f3f6;
+  color: var(--text-secondary);
+  font-size: 13px;
 }
 
 .listing-card:hover .listing-image-wrapper img {
@@ -465,6 +501,17 @@
   gap: 4px;
 }
 
+.property-empty-state {
+  grid-column: 1 / -1;
+  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: white;
+  color: var(--text-secondary);
+  text-align: center;
+  font-size: 13px;
+}
+
 /* =========================
    RESPONSIVE
 ========================= */
@@ -501,12 +548,26 @@
     display: none;
   }
 
+  .filters.filters-open {
+    display: block;
+  }
+
+  .apply-filter-button,
+  .mobile-filter-toggle {
+    display: inline-flex;
+  }
+
   .results-toolbar {
-    align-items: flex-start;
+    align-items: center;
+    gap: 10px;
   }
 
   .sort-wrapper span {
     display: none;
+  }
+
+  .sort-wrapper select {
+    max-width: 150px;
   }
 
   .listing-image-wrapper {

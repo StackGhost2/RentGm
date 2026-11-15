@@ -8,6 +8,9 @@ import {
   CheckCircle2,
   ArrowRight,
 } from "lucide-react";
+import { useEffect } from "react";
+import { useLocation } from "react-router-dom";
+import { WHATSAPP_CONTACT_URL } from "../../config/contact";
 
 import "./Home.css";
 
@@ -58,6 +61,13 @@ const featuredProperties = [
 
 // Main landing page component for the RentGM homepage.
 const Home = () => {
+  const { hash } = useLocation();
+
+  useEffect(() => {
+    if (hash !== "#about" && hash !== "#contact") return;
+    document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: "instant" });
+  }, [hash]);
+
   return (
     <main>
       {/* Hero section with big headline and search form */}
@@ -244,6 +254,52 @@ const Home = () => {
               </article>
             ))}
           </div>
+        </div>
+      </section>
+
+      <section className="home-about-section" id="about">
+        <div className="container home-about-grid">
+          <div className="home-about-intro">
+            <span className="section-label">Our story</span>
+            <h2>Renting should feel less like a search and more like a fresh start.</h2>
+            <p>
+              RentGM is being built to make finding and offering a home in The
+              Gambia simpler. We bring property discovery, provider listings,
+              and renter conversations into one place—so the next step toward
+              home feels clearer for everyone.
+            </p>
+            <p>
+              Our aim is a more connected rental experience, grounded in local
+              needs and shaped by the people who use it.
+            </p>
+            <a
+              className="home-about-contact"
+              href={WHATSAPP_CONTACT_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <MessageCircle size={18} aria-hidden="true" />
+              Contact us on WhatsApp
+              <ArrowRight size={17} aria-hidden="true" />
+            </a>
+          </div>
+
+          <article className="home-founder-card">
+            <div className="home-founder-mark" aria-hidden="true">SN</div>
+            <div>
+              <span className="home-founder-label">Founder &amp; developer</span>
+              <h3>Sankung NS Jaiteh</h3>
+              <p>
+                RentGM began with a simple belief: finding a place to live
+                deserves better tools. Sankung is building that idea into a
+                practical home-finding experience—one thoughtful feature and
+                one meaningful connection at a time.
+              </p>
+              <p className="home-founder-signoff">
+                Local roots. Big vision. A better way forward.
+              </p>
+            </div>
+          </article>
         </div>
       </section>
     </main>

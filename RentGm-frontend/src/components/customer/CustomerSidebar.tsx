@@ -7,9 +7,8 @@ import {
   UserRound,
 } from 'lucide-react';
 import { Link, NavLink } from 'react-router-dom';
-import { clearDemoSession } from '../../data/demoSession';
-import { useCustomerDatabase } from '../../data/customerDatabase';
-import { useProviderDatabase } from '../../data/providerDatabase';
+import { clearDemoSession, useDemoSession } from '../../data/demoSession';
+import { useConversations } from '../../data/conversations';
 
 const customerLinks = [
   { label: 'Dashboard', path: '/customer/dashboard', icon: Home },
@@ -21,13 +20,11 @@ const customerLinks = [
 ];
 
 const CustomerSidebar = () => {
-  const { profile } = useCustomerDatabase();
-  const { conversations } = useProviderDatabase();
-  const name = profile.fullName;
+  const session = useDemoSession();
+  const conversations = useConversations();
+  const name = session?.name ?? '';
   const initials = name.split(' ').map((part) => part[0]).join('').slice(0, 2);
-  const unreadMessages = conversations
-    .filter((conversation) => conversation.customerName === profile.fullName)
-    .reduce((total, conversation) => total + conversation.customerUnread, 0);
+  const unreadMessages = conversations.reduce((total, conversation) => total + conversation.unreadCount, 0);
 
   return (
     <aside className="customer-sidebar" id="customer-sidebar">
