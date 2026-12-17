@@ -170,7 +170,7 @@ const ProviderViewings = () => {
                 <strong>{request.property}</strong>
 
                 <Link
-                  to={`/properties/${request.propertyId}`}
+                  to={`/provider/properties/${request.propertyId}/view`}
                 >
                   View Property
                 </Link>

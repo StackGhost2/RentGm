@@ -21,6 +21,19 @@ enum ViewingStatus {
   CANCELLED
 }
 
+enum PaymentRequestStatus {
+  REQUESTED
+  CHECKOUT_STARTED
+  PAID
+}
+
+enum PaymentAttemptStatus {
+  CREATED
+  SUCCEEDED
+  FAILED
+  CANCELLED
+}
+
 enum UserAccountStatus {
   ACTIVE
   PENDING
@@ -62,12 +75,14 @@ model User {
   updatedAt    DateTime      @updatedAt
   sessions     UserSession[]
   passwordResetTokens PasswordResetToken[]
+  emailVerificationCodes EmailVerificationCode[]
   savedProperties SavedProperty[]
   ownedProperties Property[]      @relation("PropertyOwner")
   viewingRequests ViewingRequest[] @relation("ViewingCustomer")
   customerConversations Conversation[] @relation("ConversationCustomer")
   providerConversations Conversation[] @relation("ConversationProvider")
   sentMessages Message[]           @relation("MessageSender")
+  paymentRequests PaymentRequest[] @relation("PaymentRequestProvider")
   verifications Verification[]
   submittedReports Report[] @relation("ReportReporter")
 
@@ -91,6 +106,17 @@ model PasswordResetToken {
   id        String   @id @default(cuid())
   tokenHash String   @unique
   userId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+}
+
+model EmailVerificationCode {
+  id        String   @id @default(cuid())
+  userId    String
+  codeHash  String
   expiresAt DateTime
   createdAt DateTime @default(now())
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -141,6 +167,7 @@ model Conversation {
   provider             User     @relation("ConversationProvider", fields: [providerId], references: [id], onDelete: Cascade)
   property             Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
   messages             Message[]
+  paymentRequests      PaymentRequest[]
 
   @@unique([customerId, propertyId])
   @@index([customerId, updatedAt])
@@ -158,6 +185,40 @@ model Message {
 
   @@index([conversationId, createdAt])
   @@index([senderId, createdAt])
+}
+
+model PaymentRequest {
+  id              String               @id @default(cuid())
+  conversationId  String
+  providerId      String
+  amountGmd       Int
+  purpose         String
+  status          PaymentRequestStatus @default(REQUESTED)
+  paidAt          DateTime?
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+  conversation    Conversation         @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  provider        User                 @relation("PaymentRequestProvider", fields: [providerId], references: [id], onDelete: Cascade)
+  attempts        PaymentAttempt[]
+
+  @@index([providerId, status, createdAt])
+  @@index([conversationId, status, createdAt])
+}
+
+model PaymentAttempt {
+  id                    String               @id @default(cuid())
+  paymentRequestId      String
+  modemPaymentIntentId  String?              @unique
+  modemTransactionId    String?              @unique
+  transactionReference  String?
+  paymentMethod         String?
+  paymentLink           String?
+  status                PaymentAttemptStatus @default(CREATED)
+  createdAt             DateTime             @default(now())
+  updatedAt             DateTime             @updatedAt
+  paymentRequest        PaymentRequest       @relation(fields: [paymentRequestId], references: [id], onDelete: Cascade)
+
+  @@index([paymentRequestId, status, createdAt])
 }
 
 model Verification {

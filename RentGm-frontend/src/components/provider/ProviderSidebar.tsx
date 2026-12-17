@@ -1,6 +1,7 @@
 import {
   Building2,
   CalendarDays,
+  CreditCard,
   Home,
   MessageCircle,
   Plus,
@@ -16,6 +17,7 @@ const providerLinks = [
   { label: 'My Properties', path: '/provider/properties', icon: Building2, end: true },
   { label: 'Add Property', path: '/provider/properties/add', icon: Plus, end: true },
   { label: 'Viewing Requests', path: '/provider/viewings', icon: CalendarDays, end: true },
+  { label: 'Payments', path: '/provider/payments', icon: CreditCard, end: true },
   { label: 'Messages', path: '/provider/messages', icon: MessageCircle, end: true },
   { label: 'Profile', path: '/provider/profile', icon: UserRound, end: true },
 ];

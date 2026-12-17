@@ -1,0 +1,193 @@
+.payment-requests-page {
+  display: grid;
+  gap: 20px;
+}
+
+.payment-safety-note {
+  margin: 0;
+  padding: 14px 16px;
+  border: 1px solid #d5e8df;
+  border-radius: 10px;
+  background: #f2faf6;
+  color: #245c43;
+  line-height: 1.5;
+}
+
+.payment-error {
+  margin: 0;
+  color: #a12828;
+}
+
+.payment-empty,
+.payment-request-card {
+  border: 1px solid #e3e8e5;
+  border-radius: 14px;
+  background: #fff;
+  padding: 20px;
+}
+
+.payment-empty h2,
+.payment-request-card h2 {
+  margin: 0;
+  color: #1c3025;
+  font-size: 1.05rem;
+}
+
+.payment-empty p {
+  margin: 8px 0 0;
+  color: #64736a;
+  line-height: 1.5;
+}
+
+.payment-request-list {
+  display: grid;
+  gap: 14px;
+}
+
+.payment-request-card {
+  display: grid;
+  gap: 12px;
+}
+
+.payment-request-card__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.payment-request-card__eyebrow {
+  margin: 0 0 5px;
+  color: #65756b;
+  font-size: 0.84rem;
+}
+
+.payment-request-card__amount {
+  margin: 0;
+  color: #173d2b;
+  font-size: 1.45rem;
+  font-weight: 700;
+}
+
+.payment-request-card__people,
+.payment-request-card__date,
+.payment-request-card__receipt {
+  margin: 0;
+  color: #5d6d63;
+}
+
+.payment-request-card__receipt strong {
+  color: #27382f;
+  overflow-wrap: anywhere;
+}
+
+.payment-status {
+  flex: 0 0 auto;
+  border-radius: 999px;
+  padding: 6px 10px;
+  background: #f1f3f2;
+  color: #4a5750;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.payment-status--paid {
+  background: #e6f5eb;
+  color: #1d7140;
+}
+
+.payment-status--checkout_started {
+  background: #fff4dc;
+  color: #815d12;
+}
+
+.payment-request-card .customer-primary-btn {
+  justify-self: start;
+  margin-top: 4px;
+}
+
+.payment-request-form {
+  display: grid;
+  gap: 14px;
+  width: min(100%, 440px);
+  border: 1px solid #e0e7e2;
+  border-radius: 12px;
+  background: #fff;
+  padding: 18px;
+}
+
+.payment-request-form label {
+  display: grid;
+  gap: 6px;
+  color: #27382f;
+  font-weight: 600;
+}
+
+.payment-request-form .payment-request-confirmation {
+  grid-template-columns: auto 1fr;
+  align-items: start;
+  gap: 9px;
+  font-size: 0.9rem;
+  font-weight: 400;
+}
+
+.payment-request-confirmation input {
+  min-height: auto;
+  margin-top: 3px;
+}
+
+.payment-request-form input {
+  min-height: 42px;
+  border: 1px solid #cfd8d2;
+  border-radius: 8px;
+  padding: 8px 10px;
+  font: inherit;
+}
+
+.payment-request-form__actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.payment-request-trigger,
+.payment-request-submit,
+.payment-request-cancel {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 38px;
+  border: 1px solid #1d6845;
+  border-radius: 8px;
+  padding: 8px 12px;
+  background: #1d6845;
+  color: #fff;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+}
+
+.payment-request-cancel {
+  border-color: #cbd6cf;
+  background: #fff;
+  color: #34443a;
+}
+
+.payment-request-trigger:disabled,
+.payment-request-submit:disabled,
+.payment-request-cancel:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.payment-request-form .payment-request-confirmation input {
+  width: 16px;
+  min-height: 16px;
+}
+
+@media (max-width: 560px) {
+  .payment-request-card__top {
+    display: grid;
+  }
+}

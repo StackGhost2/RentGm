@@ -3,6 +3,7 @@ import argon2 from "argon2";
 import { Prisma } from "../../generated/prisma/client.js";
 import { getPrismaClient } from "../../db/prisma.js";
 import { AppError } from "../../shared/AppError.js";
+import { sendEmailVerificationCode } from "./emailVerification.service.js";
 import type { LoginInput, RegisterInput } from "./auth.schemas.js";
 
 const SESSION_LIFETIME_MS = 7 * 24 * 60 * 60 * 1000;
@@ -48,28 +49,35 @@ const createSession = async (user: AuthUser): Promise<CreatedSession> => {
   return { token, user: toAuthUser(user), expiresAt };
 };
 
-export const registerUser = async (input: RegisterInput): Promise<CreatedSession> => {
+export const registerUser = async (input: RegisterInput): Promise<void> => {
   const prisma = getPrismaClient();
   const passwordHash = await argon2.hash(input.password);
+  let user: { id: string; fullName: string; email: string };
 
   try {
-    const user = await prisma.user.create({
+    user = await prisma.user.create({
       data: {
         fullName: input.fullName,
         email: input.email,
         phone: input.phone,
         passwordHash,
         role: input.role,
+        accountStatus: "PENDING",
       },
-      select: { id: true, fullName: true, email: true, phone: true, role: true },
+      select: { id: true, fullName: true, email: true },
     });
-
-    return createSession(user);
   } catch (error) {
     // Convert the database's unique-email conflict into a useful client error.
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
       throw new AppError("An account with this email already exists.", 409);
     }
+    throw error;
+  }
+
+  try {
+    await sendEmailVerificationCode(user);
+  } catch (error) {
+    await prisma.user.delete({ where: { id: user.id } });
     throw error;
   }
 };
@@ -91,6 +99,9 @@ export const loginUser = async (input: LoginInput): Promise<CreatedSession> => {
   // Use one response for unknown emails and incorrect passwords to avoid account discovery.
   if (!user || !(await argon2.verify(user.passwordHash, input.password))) {
     throw new AppError("Email or password is incorrect.", 401);
+  }
+  if (user.accountStatus === "PENDING") {
+    throw new AppError("Verify your email address before signing in.", 403);
   }
   if (user.accountStatus !== "ACTIVE") {
     throw new AppError("This account is not active.", 403);

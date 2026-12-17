@@ -17,6 +17,8 @@ const isAdminProperty = (value: unknown): value is AdminProperty => {
     typeof property.owner === "string" &&
     typeof property.ownerEmail === "string" &&
     typeof property.submitted === "string" &&
+    Array.isArray(property.images) &&
+    property.images.every((image) => typeof image === "string") &&
     ["Pending", "Active", "Rejected", "Inactive", "Rented"].includes(String(property.status));
 };
 

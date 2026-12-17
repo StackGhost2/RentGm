@@ -1437,6 +1437,14 @@
   font-size: 25px;
 }
 
+.admin-property-thumbnail {
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+  border-radius: 9px;
+  object-fit: cover;
+}
+
 .admin-property-name > div:last-child,
 .admin-property-owner {
   display: flex;
@@ -1637,12 +1645,39 @@
 .admin-property-modal-banner {
   display: grid;
   place-items: center;
+  align-content: center;
+  gap: 8px;
   height: 145px;
   margin-bottom: 20px;
   border-radius: 10px;
   background: #eef2f7;
   color: var(--primary);
   font-size: 58px;
+}
+
+.admin-property-modal-banner span:last-child {
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.admin-property-modal-gallery {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.admin-property-modal-gallery img {
+  width: 100%;
+  height: 110px;
+  border-radius: 9px;
+  background: #eef2f7;
+  object-fit: cover;
+}
+
+.admin-property-modal-gallery img:first-child {
+  grid-column: 1 / -1;
+  height: 250px;
 }
 
 .admin-property-modal-tags {

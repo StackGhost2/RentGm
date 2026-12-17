@@ -5,6 +5,7 @@ import Properties from "../pages/Properties/Properties";
 import PropertyDetails from "../pages/PropertyDetails/PropertyDetails";
 import Login from "../pages/Auth/Login";
 import Register from "../pages/Auth/Register";
+import VerifyEmail from "../pages/Auth/VerifyEmail";
 import ForgotPassword from "../pages/Auth/ForgotPassword";
 import ResetPassword from "../pages/Auth/ResetPassword";
 import AdminDashboard from "../pages/Admin/AdminDashboard";
@@ -16,6 +17,7 @@ import CustomerLayout from "../components/customer/CustomerLayout";
 import Dashboard from "../pages/Customer/Dashboard";
 import SavedProperties from "../pages/Customer/SavedProperties";
 import ViewingRequests from "../pages/Customer/ViewingRequests";
+import PaymentRequests from "../pages/Customer/PaymentRequests";
 import Messages from "../pages/Customer/Messages";
 import ProfileSettings from "../pages/Customer/ProfileSettings";
 import ProviderDashboard from "../pages/Provider/ProviderDashboard";
@@ -56,6 +58,7 @@ const AppRoutes = () => {
       <Route path="/contact" element={<Navigate to="/" replace />} />
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
+      <Route path="/verify-email" element={<VerifyEmail />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/reset-password" element={<ResetPassword />} />
 
@@ -67,6 +70,7 @@ const AppRoutes = () => {
         <Route path="properties/:id" element={<PropertyDetails />} />
         <Route path="saved" element={<SavedProperties />} />
         <Route path="viewings" element={<ViewingRequests />} />
+        <Route path="payments" element={<PaymentRequests />} />
         <Route path="messages" element={<Messages />} />
         <Route path="profile" element={<ProfileSettings />} />
       </Route>
@@ -87,8 +91,10 @@ const AppRoutes = () => {
         <Route path="dashboard" element={<ProviderDashboard />} />
         <Route path="properties" element={<ProviderProperties />} />
         <Route path="properties/:id/edit" element={<AddProperty />} />
+        <Route path="properties/:id/view" element={<PropertyDetails providerView />} />
         <Route path="properties/add" element={<AddProperty />} />
         <Route path="viewings" element={<ProviderViewings />} />
+        <Route path="payments" element={<PaymentRequests />} />
         <Route path="messages" element={<ProviderMessages />} />
         <Route path="profile" element={<ProviderProfile />} />
       </Route>

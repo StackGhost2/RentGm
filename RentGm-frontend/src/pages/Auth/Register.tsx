@@ -10,14 +10,13 @@ import {
 } from 'lucide-react';
 
 import RentGMLogo from '../../components/common/RentGMLogo';
-import { setDemoSession } from '../../data/demoSession';
-import { initializeAccountData } from '../../data/initializeAccountData';
 import { registerAccount } from '../../services/authApi';
 import './Auth.css';
 
 const Register = () => {
   const navigate = useNavigate();
   const [error, setError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -31,19 +30,20 @@ const Register = () => {
       return;
     }
     setError('');
+    setIsSubmitting(true);
     try {
-      const session = await registerAccount({
+      await registerAccount({
         fullName: name,
         email,
         phone,
         password: String(data.get('password') ?? ''),
         role: roleValue === 'CUSTOMER' ? 'CUSTOMER' : 'PROVIDER',
       });
-      setDemoSession(session);
-      void initializeAccountData(session);
-      navigate(`/${session.role}`);
+      navigate('/verify-email', { state: { email } });
     } catch (registrationError: unknown) {
       setError(registrationError instanceof Error ? registrationError.message : 'Could not create an account.');
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -292,8 +292,9 @@ const Register = () => {
               <button
                 type="submit"
                 className="auth-submit-button"
+                disabled={isSubmitting}
               >
-                Create Account
+                {isSubmitting ? 'Sending verification code...' : 'Create Account'}
                 <ArrowRight size={17} />
               </button>
               {error && <p className="auth-error" role="alert">{error}</p>}

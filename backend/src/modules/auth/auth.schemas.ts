@@ -15,6 +15,15 @@ export const loginSchema = z.object({
   password: z.string().min(1).max(128),
 });
 
+export const verifyEmailSchema = z.object({
+  email: z.string().trim().email().max(254).transform((email) => email.toLowerCase()),
+  code: z.string().regex(/^\d{6}$/),
+});
+
+export const resendEmailVerificationSchema = z.object({
+  email: z.string().trim().email().max(254).transform((email) => email.toLowerCase()),
+});
+
 export const changePasswordSchema = z.object({
   currentPassword: z.string().min(1).max(128),
   newPassword: z.string().min(8).max(128),

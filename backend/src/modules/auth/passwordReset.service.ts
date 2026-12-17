@@ -1,8 +1,8 @@
 import { createHash, randomBytes } from "node:crypto";
 import argon2 from "argon2";
-import sgMail from "@sendgrid/mail";
 import { getPrismaClient } from "../../db/prisma.js";
 import { AppError } from "../../shared/AppError.js";
+import { sendTransactionalEmail } from "./email.service.js";
 
 const RESET_TOKEN_LIFETIME_MS = 30 * 60 * 1000;
 
@@ -10,7 +10,7 @@ const hashToken = (token: string) =>
   createHash("sha256").update(token).digest("hex");
 
 const assertEmailDeliveryConfigured = () => {
-  if (!process.env.SENDGRID_API_KEY || !process.env.SENDGRID_FROM_EMAIL) {
+  if (!process.env.POSTMARK_SERVER_TOKEN || !process.env.POSTMARK_FROM_EMAIL) {
     throw new AppError("Password recovery is not configured.", 503);
   }
 };
@@ -41,12 +41,9 @@ export const requestPasswordReset = async (email: string): Promise<void> => {
     process.env.FRONTEND_URL ?? "http://localhost:5173",
   );
   resetUrl.searchParams.set("token", token);
-  sgMail.setApiKey(process.env.SENDGRID_API_KEY!);
-
   try {
-    await sgMail.send({
+    await sendTransactionalEmail({
       to: user.email,
-      from: process.env.SENDGRID_FROM_EMAIL!,
       subject: "Reset your RentGM password",
       text: `Hello ${user.fullName}, use this link to reset your RentGM password. It expires in 30 minutes: ${resetUrl.toString()}`,
       html: `<p>Hello ${escapeHtml(user.fullName)},</p><p>Use the link below to reset your RentGM password. It expires in 30 minutes.</p><p><a href="${escapeHtml(resetUrl.toString())}">Reset password</a></p><p>If you did not request this, you can ignore this email.</p>`,

@@ -10,20 +10,44 @@ import {
   changePasswordSchema,
   forgotPasswordSchema,
   loginSchema,
+  resendEmailVerificationSchema,
   registerSchema,
   resetPasswordSchema,
+  verifyEmailSchema,
 } from "./auth.schemas.js";
 import { changePassword, deleteSession, loginUser, registerUser } from "./auth.service.js";
+import {
+  resendEmailVerificationCode,
+  verifyEmailAddress,
+} from "./emailVerification.service.js";
 import { requestPasswordReset, resetPassword } from "./passwordReset.service.js";
 
 export const register: RequestHandler = asyncHandler(async (request, response) => {
   const parsed = registerSchema.safeParse(request.body);
   if (!parsed.success) throw new AppError("Registration details are invalid.", 400);
 
-  const session = await registerUser(parsed.data);
-  // The token is returned only as a cookie; API response bodies contain public user fields.
-  setSessionCookie(response, session.token, session.expiresAt);
-  response.status(201).json({ data: { user: session.user } });
+  await registerUser(parsed.data);
+  response.status(201).json({
+    data: { message: "A verification code has been sent to your email address." },
+  });
+});
+
+export const verifyEmail: RequestHandler = asyncHandler(async (request, response) => {
+  const parsed = verifyEmailSchema.safeParse(request.body);
+  if (!parsed.success) throw new AppError("Email verification details are invalid.", 400);
+
+  await verifyEmailAddress(parsed.data.email, parsed.data.code);
+  response.json({ data: { message: "Email verified. You can now sign in." } });
+});
+
+export const resendEmailVerification: RequestHandler = asyncHandler(async (request, response) => {
+  const parsed = resendEmailVerificationSchema.safeParse(request.body);
+  if (!parsed.success) throw new AppError("A valid email address is required.", 400);
+
+  await resendEmailVerificationCode(parsed.data.email);
+  response.status(202).json({
+    data: { message: "If the account needs verification, a new code will be sent." },
+  });
 });
 
 export const login: RequestHandler = asyncHandler(async (request, response) => {

@@ -271,9 +271,18 @@ const AdminProperties = () => {
                     <tr key={property.id}>
                       <td>
                         <div className="admin-property-name">
-                          <div className="admin-property-placeholder">
-                            {property.type === 'Studio' ? 'S' : '⌂'}
-                          </div>
+                          {property.images.length > 0 ? (
+                            <img
+                              className="admin-property-thumbnail"
+                              src={property.images[0]}
+                              alt={`${property.title} property`}
+                              loading="lazy"
+                            />
+                          ) : (
+                            <div className="admin-property-placeholder">
+                              {property.type === 'Studio' ? 'S' : '⌂'}
+                            </div>
+                          )}
                           <div>
                             <strong>{property.title}</strong>
                             <span>{property.location}</span>
@@ -435,7 +444,23 @@ const AdminProperties = () => {
             </div>
 
             <div className="admin-property-modal-body">
-              <div className="admin-property-modal-banner">⌂</div>
+              {selectedProperty.images.length > 0 ? (
+                <div className="admin-property-modal-gallery">
+                  {selectedProperty.images.map((image, index) => (
+                    <img
+                      key={`${selectedProperty.id}-${image}-${index}`}
+                      src={image}
+                      alt={`${selectedProperty.title} photo ${index + 1}`}
+                      loading={index === 0 ? 'eager' : 'lazy'}
+                    />
+                  ))}
+                </div>
+              ) : (
+                <div className="admin-property-modal-banner">
+                  <span aria-hidden="true">⌂</span>
+                  <span>No property photos available</span>
+                </div>
+              )}
 
               <div className="admin-property-modal-tags">
                 <span

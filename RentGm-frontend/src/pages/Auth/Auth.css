@@ -440,6 +440,22 @@
   font-weight: 700;
 }
 
+.auth-text-button {
+  margin-left: 5px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--primary);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.auth-text-button:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
 .auth-success {
   padding: 12px 14px;
   border: 1px solid #bbf7d0;

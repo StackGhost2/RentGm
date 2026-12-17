@@ -17,6 +17,7 @@ const Login = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const [error, setError] = useState('');
+  const loginMessage = (location.state as { message?: unknown } | null)?.message;
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -110,6 +111,9 @@ const Login = () => {
             </div>
 
             <form className="auth-form" onSubmit={handleSubmit}>
+              {typeof loginMessage === 'string' && (
+                <p className="auth-success" role="status">{loginMessage}</p>
+              )}
               <p className="auth-demo-notice">
                 Sign in with your RentGM account. Your portal is determined by your account role.
               </p>

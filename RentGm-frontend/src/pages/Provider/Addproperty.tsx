@@ -99,17 +99,21 @@ const AddProperty = () => {
   const handleImageChange = (
     e: React.ChangeEvent<HTMLInputElement>
   ) => {
-    if (!e.target.files) return;
-    const selectedImages = Array.from(e.target.files);
+    const input = e.currentTarget;
+    const selectedImages = Array.from(input.files ?? []);
+    input.value = '';
+    if (selectedImages.length === 0) return;
+
+    const nextImages = [...images, ...selectedImages];
     if (
-      selectedImages.length > 5 ||
-      selectedImages.reduce((total, file) => total + file.size, 0) > 6_000_000 ||
-      selectedImages.some((file) => !['image/jpeg', 'image/png', 'image/webp', 'image/avif'].includes(file.type))
+      nextImages.length > 5 ||
+      nextImages.reduce((total, file) => total + file.size, 0) > 6_000_000 ||
+      nextImages.some((file) => !['image/jpeg', 'image/png', 'image/webp', 'image/avif'].includes(file.type))
     ) {
       setSaveError('Choose up to 5 images with a combined size under 6 MB.');
       return;
     }
-    setImages(selectedImages);
+    setImages(nextImages);
     setSaveError('');
   };
 
@@ -595,11 +599,11 @@ const AddProperty = () => {
             </div>
 
             <strong>
-              Click to upload property images
+              Click to choose images
             </strong>
 
             <span>
-              PNG, JPG, WEBP or AVIF · Up to 5 images, 6 MB total
+              Select multiple images at once or add them one by one · PNG, JPG, WEBP or AVIF · Up to 5 images, 6 MB total
             </span>
 
           </label>
@@ -616,6 +620,17 @@ const AddProperty = () => {
                     src={imagePreviews[index]}
                     alt={`Property ${index + 1}`}
                   />
+                  <button
+                    type="button"
+                    className="selected-image-remove"
+                    aria-label={`Remove property image ${index + 1}`}
+                    onClick={() => {
+                      setImages((current) => current.filter((_, currentIndex) => currentIndex !== index));
+                      setSaveError('');
+                    }}
+                  >
+                    ×
+                  </button>
                 </div>
               ))}
 

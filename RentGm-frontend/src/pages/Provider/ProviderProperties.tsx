@@ -261,7 +261,7 @@ const ProviderProperties = () => {
                 <div className="provider-property-actions">
 
                   <Link
-                    to={`/properties/${property.id}`}
+                    to={`/provider/properties/${property.id}/view`}
                     className="provider-outline-btn"
                   >
                     View

@@ -239,7 +239,7 @@ const ProviderDashboard = () => {
                 </span>
 
                 <Link
-                  to={`/properties/${property.id}`}
+                  to={`/provider/properties/${property.id}/view`}
                   className="provider-view-btn"
                 >
                   View

@@ -7,9 +7,11 @@ const mocks = vi.hoisted(() => ({
   deleteSession: vi.fn(),
   getUserForSession: vi.fn(),
   loginUser: vi.fn(),
+  resendEmailVerificationCode: vi.fn(),
   requestPasswordReset: vi.fn(),
   registerUser: vi.fn(),
   resetPassword: vi.fn(),
+  verifyEmailAddress: vi.fn(),
 }));
 
 // Keep route/middleware tests independent of the configured PostgreSQL database.
@@ -24,6 +26,11 @@ vi.mock("../src/modules/auth/auth.service.js", () => ({
 vi.mock("../src/modules/auth/passwordReset.service.js", () => ({
   requestPasswordReset: mocks.requestPasswordReset,
   resetPassword: mocks.resetPassword,
+}));
+
+vi.mock("../src/modules/auth/emailVerification.service.js", () => ({
+  resendEmailVerificationCode: mocks.resendEmailVerificationCode,
+  verifyEmailAddress: mocks.verifyEmailAddress,
 }));
 
 import { errorHandler } from "../src/middleware/errorHandler.js";
@@ -54,12 +61,8 @@ describe("authentication API", () => {
     vi.clearAllMocks();
   });
 
-  it("registers customers and sets an HttpOnly session cookie", async () => {
-    mocks.registerUser.mockResolvedValue({
-      token: "a".repeat(64),
-      user,
-      expiresAt: new Date("2027-01-01T00:00:00.000Z"),
-    });
+  it("registers customers and asks them to verify their email before login", async () => {
+    mocks.registerUser.mockResolvedValue(undefined);
 
     const response = await request(app).post("/api/auth/register").send({
       fullName: user.fullName,
@@ -70,9 +73,48 @@ describe("authentication API", () => {
     });
 
     expect(response.status).toBe(201);
-    expect(response.body).toEqual({ data: { user } });
-    expect(response.headers["set-cookie"][0]).toContain("HttpOnly");
-    expect(response.headers["set-cookie"][0]).toContain("SameSite=Lax");
+    expect(response.body.data.message).toContain("verification code");
+    expect(response.headers["set-cookie"]).toBeUndefined();
+    expect(mocks.registerUser).toHaveBeenCalledWith({
+      fullName: user.fullName,
+      email: user.email,
+      phone: user.phone,
+      password: "a-strong-password",
+      role: "CUSTOMER",
+    });
+  });
+
+  it("verifies an email with a six-digit code", async () => {
+    mocks.verifyEmailAddress.mockResolvedValue(undefined);
+
+    const response = await request(app)
+      .post("/api/auth/email/verify")
+      .send({ email: " FATOU@example.com ", code: "012345" });
+
+    expect(response.status).toBe(200);
+    expect(response.body.data.message).toContain("You can now sign in");
+    expect(mocks.verifyEmailAddress).toHaveBeenCalledWith("fatou@example.com", "012345");
+    expect(response.headers["set-cookie"]).toBeUndefined();
+  });
+
+  it("rejects malformed email verification codes", async () => {
+    const response = await request(app)
+      .post("/api/auth/email/verify")
+      .send({ email: user.email, code: "123" });
+
+    expect(response.status).toBe(400);
+    expect(mocks.verifyEmailAddress).not.toHaveBeenCalled();
+  });
+
+  it("allows a user to request a replacement verification code", async () => {
+    mocks.resendEmailVerificationCode.mockResolvedValue(undefined);
+
+    const response = await request(app)
+      .post("/api/auth/email/resend")
+      .send({ email: user.email });
+
+    expect(response.status).toBe(202);
+    expect(mocks.resendEmailVerificationCode).toHaveBeenCalledWith(user.email);
   });
 
   it("does not allow public registration as an admin", async () => {

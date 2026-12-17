@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, CircleDollarSign } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useDemoSession } from '../../data/demoSession';
 import { useConversations, reloadConversations } from '../../data/conversations';
+import { createPaymentRequest } from '../../services/paymentRequestsApi';
+import '../Customer/PaymentRequests.css';
 import {
   fetchConversationMessages,
   markConversationRead,
@@ -30,6 +32,11 @@ const ProviderMessages = () => {
   } | null>(null);
   const [isSending, setIsSending] = useState(false);
   const [isLoadingOlder, setIsLoadingOlder] = useState(false);
+  const [isPaymentFormOpen, setIsPaymentFormOpen] = useState(false);
+  const [paymentAmount, setPaymentAmount] = useState('');
+  const [paymentPurpose, setPaymentPurpose] = useState('');
+  const [isCreatingPaymentRequest, setIsCreatingPaymentRequest] = useState(false);
+  const [paymentNotice, setPaymentNotice] = useState('');
   const [error, setError] = useState<{ conversationId: string; message: string } | null>(null);
 
   const selectedConversationId = selectedId ?? conversations[0]?.id ?? null;
@@ -132,6 +139,34 @@ const ProviderMessages = () => {
     }
   };
 
+  const handleCreatePaymentRequest = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!selectedConversation || isCreatingPaymentRequest) return;
+    const amountGmd = Number(paymentAmount);
+    if (!Number.isSafeInteger(amountGmd) || amountGmd < 10) {
+      setError({ conversationId: selectedConversation.id, message: 'Enter an amount of at least GMD 10.' });
+      return;
+    }
+
+    setIsCreatingPaymentRequest(true);
+    setError(null);
+    setPaymentNotice('');
+    try {
+      await createPaymentRequest(selectedConversation.id, amountGmd, paymentPurpose.trim());
+      setPaymentNotice('Payment request sent. The renter can review it in their Payments page.');
+      setPaymentAmount('');
+      setPaymentPurpose('');
+      setIsPaymentFormOpen(false);
+    } catch (requestError: unknown) {
+      setError({
+        conversationId: selectedConversation.id,
+        message: requestError instanceof Error ? requestError.message : 'Could not create the payment request.',
+      });
+    } finally {
+      setIsCreatingPaymentRequest(false);
+    }
+  };
+
   const handleLoadOlderMessages = async () => {
     if (
       !selectedConversation ||
@@ -199,6 +234,8 @@ const ProviderMessages = () => {
                 onClick={() => {
                   setSelectedId(conversation.id);
                   setIsChatOpen(true);
+                  setIsPaymentFormOpen(false);
+                  setPaymentNotice('');
                 }}
               >
                 <div className="provider-conversation-avatar">
@@ -249,14 +286,84 @@ const ProviderMessages = () => {
                     <p>Customer</p>
                   </div>
                 </div>
-                <Link to={`/properties/${selectedConversation.property.id}`} className="provider-chat-property">
+                <Link to={`/provider/properties/${selectedConversation.property.id}/view`} className="provider-chat-property">
                   <span>⌂</span>
                   <div>
                     <small>Property</small>
                     <strong>{selectedConversation.property.title}</strong>
                   </div>
                 </Link>
+                <button
+                  type="button"
+                  className="payment-request-trigger"
+                  onClick={() => {
+                    setIsPaymentFormOpen((isOpen) => !isOpen);
+                    setPaymentNotice('');
+                    setError(null);
+                  }}
+                >
+                  <CircleDollarSign size={17} aria-hidden="true" />
+                  Request payment
+                </button>
               </div>
+
+              {isPaymentFormOpen && (
+                <form className="payment-request-form" onSubmit={(event) => void handleCreatePaymentRequest(event)}>
+                  <strong>Send a payment request to {selectedConversation.customer.fullName}</strong>
+                  <p className="payment-safety-note">
+                    Create this only after you and the renter have agreed on the amount and what it covers.
+                  </p>
+                  <label>
+                    Agreed amount (GMD)
+                    <input
+                      type="number"
+                      min="10"
+                      max="2147483647"
+                      step="1"
+                      required
+                      value={paymentAmount}
+                      onChange={(event) => setPaymentAmount(event.target.value)}
+                    />
+                  </label>
+                  <label>
+                    What is this payment for?
+                    <input
+                      type="text"
+                      minLength={3}
+                      maxLength={120}
+                      required
+                      placeholder="e.g. First month's rent and security deposit"
+                      value={paymentPurpose}
+                      onChange={(event) => setPaymentPurpose(event.target.value)}
+                    />
+                  </label>
+                  <label className="payment-request-confirmation">
+                    <input type="checkbox" required />
+                    I confirm that the renter and I have agreed on this amount and payment purpose.
+                  </label>
+                  {error?.conversationId === selectedConversation.id && (
+                    <p className="payment-error" role="alert">{error.message}</p>
+                  )}
+                  <div className="payment-request-form__actions">
+                    <button
+                      type="button"
+                      className="payment-request-cancel"
+                      onClick={() => setIsPaymentFormOpen(false)}
+                      disabled={isCreatingPaymentRequest}
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      className="payment-request-submit"
+                      disabled={isCreatingPaymentRequest}
+                    >
+                      {isCreatingPaymentRequest ? 'Sending...' : 'Send payment request'}
+                    </button>
+                  </div>
+                </form>
+              )}
+              {paymentNotice && <p className="payment-safety-note" role="status">{paymentNotice}</p>}
 
               {error?.conversationId === selectedConversation.id && (
                 <p className="provider-action-error" role="alert">{error.message}</p>

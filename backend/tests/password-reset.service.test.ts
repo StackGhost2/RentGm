@@ -10,7 +10,6 @@ const mocks = vi.hoisted(() => ({
   deleteSessions: vi.fn(),
   transaction: vi.fn(),
   sendEmail: vi.fn(),
-  setApiKey: vi.fn(),
   hashPassword: vi.fn(),
 }));
 
@@ -27,8 +26,8 @@ vi.mock("../src/db/prisma.js", () => ({
   }),
 }));
 
-vi.mock("@sendgrid/mail", () => ({
-  default: { send: mocks.sendEmail, setApiKey: mocks.setApiKey },
+vi.mock("../src/modules/auth/email.service.js", () => ({
+  sendTransactionalEmail: mocks.sendEmail,
 }));
 
 vi.mock("argon2", () => ({
@@ -40,8 +39,8 @@ import { requestPasswordReset, resetPassword } from "../src/modules/auth/passwor
 describe("password reset service", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.stubEnv("SENDGRID_API_KEY", "sendgrid-test-key");
-    vi.stubEnv("SENDGRID_FROM_EMAIL", "no-reply@example.com");
+    vi.stubEnv("POSTMARK_SERVER_TOKEN", "postmark-test-token");
+    vi.stubEnv("POSTMARK_FROM_EMAIL", "no-reply@example.com");
     vi.stubEnv("FRONTEND_URL", "https://rentgm.example");
     mocks.transaction.mockResolvedValue([]);
     mocks.deleteResetTokens.mockResolvedValue({ count: 1 });

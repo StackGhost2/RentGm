@@ -1,5 +1,6 @@
 import {
   CalendarDays,
+  CreditCard,
   Heart,
   Home,
   MessageCircle,
@@ -15,6 +16,7 @@ const customerLinks = [
   { label: 'Properties', path: '/customer/properties', icon: Search },
   { label: 'Saved Properties', path: '/customer/saved', icon: Heart },
   { label: 'Viewing Requests', path: '/customer/viewings', icon: CalendarDays },
+  { label: 'Payments', path: '/customer/payments', icon: CreditCard },
   { label: 'Messages', path: '/customer/messages', icon: MessageCircle },
   { label: 'Profile Settings', path: '/customer/profile', icon: UserRound },
 ];

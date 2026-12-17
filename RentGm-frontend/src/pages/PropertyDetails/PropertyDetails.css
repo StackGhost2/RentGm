@@ -129,6 +129,21 @@
   overflow: hidden;
 }
 
+.gallery-image-button {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: zoom-in;
+}
+
+.gallery-image-button:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: -3px;
+}
+
 .gallery-main img,
 .gallery-small img {
   width: 100%;
@@ -142,6 +157,59 @@
 .gallery-main:hover img,
 .gallery-small:hover img {
   transform: scale(1.03);
+}
+
+.property-image-lightbox {
+  position: fixed;
+  z-index: 2000;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 64px 32px;
+  background: rgb(0 0 0 / 88%);
+  cursor: zoom-out;
+}
+
+.property-image-lightbox > img {
+  display: block;
+  max-width: min(100%, 1400px);
+  max-height: 100%;
+  object-fit: contain;
+  border-radius: 6px;
+  box-shadow: 0 12px 48px rgb(0 0 0 / 35%);
+  cursor: default;
+}
+
+.property-image-lightbox-close {
+  position: absolute;
+  top: 18px;
+  right: 20px;
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border: 1px solid rgb(255 255 255 / 28%);
+  border-radius: 50%;
+  background: rgb(0 0 0 / 45%);
+  color: #fff;
+  cursor: pointer;
+}
+
+.property-image-lightbox-close:hover {
+  background: rgb(255 255 255 / 18%);
+}
+
+.property-image-lightbox-count {
+  position: absolute;
+  bottom: 20px;
+  left: 50%;
+  padding: 6px 12px;
+  border-radius: 20px;
+  background: rgb(0 0 0 / 55%);
+  color: #fff;
+  font-size: 13px;
+  transform: translateX(-50%);
 }
 
 .gallery-side {

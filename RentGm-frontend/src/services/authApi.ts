@@ -100,6 +100,18 @@ const postPasswordRecovery = async (
   }
 };
 
+const postAuthAction = async (path: string, data: object): Promise<void> => {
+  const response = await fetch(`${API_URL}/api/auth/${path}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    credentials: "same-origin",
+    body: JSON.stringify(data),
+  });
+  if (!response.ok) {
+    throw new Error(await errorMessage(response, `Authentication failed (${response.status}).`));
+  }
+};
+
 export const requestPasswordReset = (email: string): Promise<void> =>
   postPasswordRecovery("password/forgot", { email });
 
@@ -119,7 +131,13 @@ export const registerAccount = (
     password: string;
     role: "CUSTOMER" | "PROVIDER";
   },
-): Promise<DemoSession> => postAuth("register", account);
+): Promise<void> => postAuthAction("register", account);
+
+export const verifyEmailAddress = (email: string, code: string): Promise<void> =>
+  postAuthAction("email/verify", { email, code });
+
+export const resendEmailVerification = (email: string): Promise<void> =>
+  postAuthAction("email/resend", { email });
 
 export const changePassword = async (
   currentPassword: string,

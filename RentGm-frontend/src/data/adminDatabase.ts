@@ -36,6 +36,7 @@ export interface AdminProperty {
   submitted: string;
   status: PropertyStatus;
   description: string;
+  images: string[];
 }
 
 export interface AdminVerification {

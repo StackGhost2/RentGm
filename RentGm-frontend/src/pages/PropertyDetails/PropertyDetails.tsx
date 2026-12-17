@@ -20,6 +20,7 @@ import {
   Lock,
   Zap,
   Building2,
+  X,
 } from "lucide-react";
 import { useDemoSession } from "../../data/demoSession";
 import { reloadConversations } from "../../data/conversations";
@@ -27,18 +28,19 @@ import { createConversation } from "../../services/messagingApi";
 import { toggleSavedProperty, useSavedProperties } from "../../data/savedProperties";
 import { createViewingRequest } from "../../data/viewings";
 import { submitListingReport } from "../../services/adminApi";
-import { fetchActiveProperty } from "../../services/propertiesApi";
+import { fetchActiveProperty, fetchOwnedProperty } from "../../services/propertiesApi";
 import type { ProviderProperty } from "../../data/providerDatabase";
 
 import "./PropertyDetails.css";
 
-const PropertyDetails = () => {
+const PropertyDetails = ({ providerView = false }: { providerView?: boolean }) => {
   const { id } = useParams();
   const location = useLocation();
   const navigate = useNavigate();
   const savedPropertyIds = useSavedProperties();
   const session = useDemoSession();
   const [reloadCount, setReloadCount] = useState(0);
+  const [lightboxImageIndex, setLightboxImageIndex] = useState<number | null>(null);
   const [propertyResult, setPropertyResult] = useState<{
     requestKey: string;
     property: ProviderProperty | null;
@@ -54,7 +56,10 @@ const PropertyDetails = () => {
   const [feedback, setFeedback] = useState("");
   const [error, setError] = useState("");
   const isCustomerPortal = location.pathname.startsWith("/customer/");
-  const basePath = isCustomerPortal ? "/customer/properties" : "/properties";
+  const isProviderPortal = providerView || location.pathname.startsWith("/provider/");
+  const basePath = isProviderPortal
+    ? "/provider/properties"
+    : isCustomerPortal ? "/customer/properties" : "/properties";
   const propertyRequestKey = `${id ?? ""}:${reloadCount}`;
   const currentPropertyResult = propertyResult?.requestKey === propertyRequestKey
     ? propertyResult
@@ -66,6 +71,22 @@ const PropertyDetails = () => {
     : "Property ID is missing.";
 
   useEffect(() => {
+    if (lightboxImageIndex === null) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setLightboxImageIndex(null);
+    };
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [lightboxImageIndex]);
+
+  useEffect(() => {
     // Ignore a response if the user navigates to another property before it finishes.
     let active = true;
 
@@ -75,7 +96,7 @@ const PropertyDetails = () => {
       };
     }
 
-    fetchActiveProperty(id)
+    (providerView ? fetchOwnedProperty(id) : fetchActiveProperty(id))
       .then((loadedProperty) => {
         if (active) {
           setPropertyResult({
@@ -98,7 +119,7 @@ const PropertyDetails = () => {
     return () => {
       active = false;
     };
-  }, [id, propertyRequestKey]);
+  }, [id, propertyRequestKey, providerView]);
 
   if (isLoadingProperty) {
     return (
@@ -236,10 +257,12 @@ const PropertyDetails = () => {
               Share
             </button>
 
-            <button type="button" onClick={() => void toggleSaved()} aria-pressed={isSaved}>
-              <Heart size={16} />
-              Save
-            </button>
+            {!isProviderPortal && (
+              <button type="button" onClick={() => void toggleSaved()} aria-pressed={isSaved}>
+                <Heart size={16} />
+                Save
+              </button>
+            )}
           </div>
         </div>
 
@@ -247,7 +270,16 @@ const PropertyDetails = () => {
 
         <section className="property-gallery">
           <div className="gallery-main">
-            <img src={providerProperty.images[0]} alt={providerProperty.title} />
+            {providerProperty.images[0] && (
+              <button
+                type="button"
+                className="gallery-image-button"
+                aria-label={`View larger photo of ${providerProperty.title}`}
+                onClick={() => setLightboxImageIndex(0)}
+              >
+                <img src={providerProperty.images[0]} alt={providerProperty.title} />
+              </button>
+            )}
 
             <span className="gallery-favorite">
               <Heart size={17} />
@@ -257,13 +289,46 @@ const PropertyDetails = () => {
           <div className="gallery-side">
             {providerProperty.images.slice(1).map((image, index) => (
               <div className="gallery-small" key={image}>
-                <img src={image} alt={`${providerProperty.title} ${index + 2}`} />
+                <button
+                  type="button"
+                  className="gallery-image-button"
+                  aria-label={`View larger photo ${index + 2} of ${providerProperty.title}`}
+                  onClick={() => setLightboxImageIndex(index + 1)}
+                >
+                  <img src={image} alt={`${providerProperty.title} ${index + 2}`} />
+                </button>
 
                 {index === 2 && <span className="more-images">+5 more</span>}
               </div>
             ))}
           </div>
         </section>
+        {lightboxImageIndex !== null && providerProperty.images[lightboxImageIndex] && (
+          <div
+            className="property-image-lightbox"
+            role="dialog"
+            aria-modal="true"
+            aria-label={`${providerProperty.title} photos`}
+            onClick={() => setLightboxImageIndex(null)}
+          >
+            <button
+              type="button"
+              className="property-image-lightbox-close"
+              aria-label="Close enlarged image"
+              onClick={() => setLightboxImageIndex(null)}
+            >
+              <X size={24} />
+            </button>
+            <img
+              src={providerProperty.images[lightboxImageIndex]}
+              alt={`${providerProperty.title} photo ${lightboxImageIndex + 1}`}
+              onClick={(event) => event.stopPropagation()}
+            />
+            <span className="property-image-lightbox-count">
+              {lightboxImageIndex + 1} / {providerProperty.images.length}
+            </span>
+          </div>
+        )}
 
         {/* Main information */}
 
@@ -368,22 +433,38 @@ const PropertyDetails = () => {
 
           <aside className="property-sidebar">
             <div className="sidebar-card">
+              {isProviderPortal && (
+                <div className={`provider-status ${providerProperty.status.toLowerCase()}`}>
+                  Listing status: {providerProperty.status}
+                </div>
+              )}
               <div className="sidebar-price">
                 {price}
                 <span>/ month</span>
               </div>
 
-              <button className="request-viewing-button" type="button" onClick={() => {
-                if (requireCustomer()) setIsViewingFormOpen((open) => !open);
-              }}>
-                <CalendarDays size={17} />
-                Request Viewing
-              </button>
+              {isProviderPortal ? (
+                <Link
+                  className="request-viewing-button provider-preview-edit"
+                  to={`/provider/properties/${providerProperty.id}/edit`}
+                >
+                  Edit Listing
+                </Link>
+              ) : (
+                <>
+                  <button className="request-viewing-button" type="button" onClick={() => {
+                    if (requireCustomer()) setIsViewingFormOpen((open) => !open);
+                  }}>
+                    <CalendarDays size={17} />
+                    Request Viewing
+                  </button>
 
-              <button className="contact-button" type="button" onClick={contactProvider}>
-                <MessageCircle size={17} />
-                Contact Owner/Agent
-              </button>
+                  <button className="contact-button" type="button" onClick={contactProvider}>
+                    <MessageCircle size={17} />
+                    Contact Owner/Agent
+                  </button>
+                </>
+              )}
 
               <div className="provider">
                 <div className="provider-avatar">SJ</div>
@@ -400,17 +481,19 @@ const PropertyDetails = () => {
                 </div>
               </div>
 
-              <div className="provider-actions">
-                <button type="button">
-                  <Phone size={15} />
-                  Call
-                </button>
+              {!isProviderPortal && (
+                <div className="provider-actions">
+                  <button type="button">
+                    <Phone size={15} />
+                    Call
+                  </button>
 
-                <button type="button" onClick={contactProvider}>
-                  <MessageCircle size={15} />
-                  Message
-                </button>
-              </div>
+                  <button type="button" onClick={contactProvider}>
+                    <MessageCircle size={15} />
+                    Message
+                  </button>
+                </div>
+              )}
 
               <div className="property-meta-info">
                 <div>
