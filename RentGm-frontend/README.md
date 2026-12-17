@@ -20,7 +20,9 @@ In another terminal:
 npm run dev
 ```
 
-The app renders independently of the legacy JSON demo API. Active account, listing, viewing, messaging, and admin workflows use the PostgreSQL-backed API; start the backend for those features. Vite proxies `/api` requests to `http://localhost:3001`. The optional `npm run dev:api` command remains for legacy demo data inspection but is not required by the app. Set `VITE_API_URL` in `.env` only when connecting to a different backend origin.
+The app renders independently of the legacy JSON demo API. Active account, listing, viewing, messaging, and admin workflows use the PostgreSQL-backed API; start the backend for those features. Copy `.env.example` to `.env` for local development. Vite reads `VITE_API_URL` from that file and proxies `/api` requests to the configured backend; browser requests stay same-origin through Vite. `.env` is ignored by Git. The optional `npm run dev:api` command remains for legacy demo data inspection but is not required by the app.
+
+For production builds, configure `VITE_API_URL` as the deployed backend origin in the build environment. Restart Vite after changing environment variables.
 
 Validation:
 

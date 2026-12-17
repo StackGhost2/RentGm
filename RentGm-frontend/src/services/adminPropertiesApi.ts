@@ -1,6 +1,6 @@
 import type { AdminProperty, PropertyStatus } from "../data/adminDatabase";
 
-const API_URL = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
+const API_URL = import.meta.env.DEV ? "" : (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
 type ModerationStatus = Extract<PropertyStatus, "Active" | "Rejected" | "Inactive">;
 
 const isAdminProperty = (value: unknown): value is AdminProperty => {

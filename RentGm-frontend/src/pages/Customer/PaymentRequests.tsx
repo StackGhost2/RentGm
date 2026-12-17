@@ -29,22 +29,41 @@ const PaymentRequests = () => {
 
   useEffect(() => {
     let active = true;
-    fetchPaymentRequests()
-      .then((paymentRequests) => {
-        if (active) setRequests(paymentRequests);
-      })
-      .catch((loadError: unknown) => {
+    let isRefreshing = false;
+    const refreshRequests = async (initial = false) => {
+      if (isRefreshing) return;
+      isRefreshing = true;
+      try {
+        const paymentRequests = await fetchPaymentRequests();
+        if (active) {
+          setRequests(paymentRequests);
+          setError('');
+        }
+      } catch (loadError: unknown) {
         if (active) {
           setError(loadError instanceof Error
             ? loadError.message
             : 'Could not load payment requests.');
         }
-      })
-      .finally(() => {
-        if (active) setIsLoading(false);
-      });
+      } finally {
+        isRefreshing = false;
+        if (active && initial) setIsLoading(false);
+      }
+    };
+
+    void refreshRequests(true);
+    const refreshInterval = window.setInterval(() => {
+      void refreshRequests();
+    }, 5000);
+    const refreshOnFocus = () => {
+      void refreshRequests();
+    };
+    window.addEventListener('focus', refreshOnFocus);
+
     return () => {
       active = false;
+      window.clearInterval(refreshInterval);
+      window.removeEventListener('focus', refreshOnFocus);
     };
   }, []);
 
@@ -121,14 +140,18 @@ const PaymentRequests = () => {
                   {request.paymentMethod ? ` · ${request.paymentMethod}` : ''}
                 </p>
               )}
-              {!isProvider && request.status !== 'PAID' && (
+              {!isProvider && (
                 <button
                   type="button"
                   className="customer-primary-btn"
                   onClick={() => void handlePay(request)}
-                  disabled={loadingId === request.id}
+                  disabled={request.status === 'PAID' || loadingId === request.id}
                 >
-                  {loadingId === request.id ? 'Opening checkout...' : `Pay ${formatGmd(request.amountGmd)}`}
+                  {request.status === 'PAID'
+                    ? 'Payment complete'
+                    : loadingId === request.id
+                      ? 'Opening checkout...'
+                      : `Pay ${formatGmd(request.amountGmd)}`}
                 </button>
               )}
             </article>

@@ -19,7 +19,7 @@ export interface ViewingRequest {
   initials?: string;
 }
 
-const API_URL = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
+const API_URL = import.meta.env.DEV ? "" : (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
 
 const fromApiStatus = (status: unknown): ViewingStatus | null => {
   if (typeof status !== "string") return null;
