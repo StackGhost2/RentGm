@@ -4,7 +4,7 @@ import { env } from "./config/env.js";
 import { disconnectPrismaClient } from "./db/prisma.js";
 import app from "./app.js";
 
-const server: Server = app.listen(env.PORT, () => {
+const server: Server = app.listen(env.PORT, "0.0.0.0", () => {
   console.info(`RentGM API listening on port ${env.PORT}`);
 });
 
