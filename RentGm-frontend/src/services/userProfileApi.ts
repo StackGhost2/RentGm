@@ -75,7 +75,7 @@ const requestProfile = async (
 ): Promise<UserProfile> => {
   const response = await fetch(`${API_URL}/api/users/me`, {
     ...init,
-    credentials: "same-origin",
+    credentials: "include",
     headers: {
       ...(init?.body ? { "Content-Type": "application/json" } : {}),
       ...init?.headers,

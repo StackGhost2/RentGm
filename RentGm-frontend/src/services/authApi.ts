@@ -76,7 +76,7 @@ const postAuth = async (path: string, data: object): Promise<DemoSession> => {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     // Keep the HttpOnly cookie in the browser; frontend code never reads the session token.
-    credentials: "same-origin",
+    credentials: "include",
     body: JSON.stringify(data),
   });
   if (!response.ok) {
@@ -92,7 +92,7 @@ const postPasswordRecovery = async (
   const response = await fetch(`${API_URL}/api/auth/${path}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    credentials: "same-origin",
+    credentials: "include",
     body: JSON.stringify(data),
   });
   if (!response.ok) {
@@ -104,7 +104,7 @@ const postAuthAction = async (path: string, data: object): Promise<void> => {
   const response = await fetch(`${API_URL}/api/auth/${path}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    credentials: "same-origin",
+    credentials: "include",
     body: JSON.stringify(data),
   });
   if (!response.ok) {
@@ -148,7 +148,7 @@ export const changePassword = async (
 
 export const fetchCurrentUser = async (): Promise<DemoSession | null> => {
   const response = await fetch(`${API_URL}/api/auth/me`, {
-    credentials: "same-origin",
+    credentials: "include",
   });
   if (response.status === 401) return null;
   if (!response.ok) {
@@ -160,7 +160,7 @@ export const fetchCurrentUser = async (): Promise<DemoSession | null> => {
 export const logoutFromServer = async (): Promise<void> => {
   const response = await fetch(`${API_URL}/api/auth/logout`, {
     method: "POST",
-    credentials: "same-origin",
+    credentials: "include",
   });
   if (!response.ok) {
     throw new Error(await errorMessage(response, `Could not end the session (${response.status}).`));

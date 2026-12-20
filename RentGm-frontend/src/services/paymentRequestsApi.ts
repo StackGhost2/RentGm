@@ -90,7 +90,7 @@ const parsePaymentRequest = (value: unknown): PaymentRequest => {
 
 export const fetchPaymentRequests = async (): Promise<PaymentRequest[]> => {
   const response = await fetch(`${API_URL}/api/payment-requests`, {
-    credentials: "same-origin",
+    credentials: "include",
   });
   if (!response.ok) throw new Error(await apiError(response));
   const payload: unknown = await response.json();
@@ -114,7 +114,7 @@ export const createPaymentRequest = async (
   const response = await fetch(`${API_URL}/api/payment-requests`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    credentials: "same-origin",
+    credentials: "include",
     body: JSON.stringify({
       conversationId,
       amountGmd,
@@ -140,7 +140,7 @@ export const startPaymentCheckout = async (paymentRequestId: string): Promise<st
     `${API_URL}/api/payment-requests/${encodeURIComponent(paymentRequestId)}/checkout`,
     {
       method: "POST",
-      credentials: "same-origin",
+      credentials: "include",
     },
   );
   if (!response.ok) throw new Error(await apiError(response));

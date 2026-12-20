@@ -177,7 +177,7 @@ const readErrorMessage = async (response: Response): Promise<string> => {
 const request = async (path: string, init?: RequestInit): Promise<unknown> => {
   const response = await fetch(`${API_URL}/api/conversations${path}`, {
     ...init,
-    credentials: "same-origin",
+    credentials: "include",
     headers: {
       ...(init?.body ? { "Content-Type": "application/json" } : {}),
       ...init?.headers,

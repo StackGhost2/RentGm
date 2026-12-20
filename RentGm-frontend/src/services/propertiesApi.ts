@@ -40,7 +40,7 @@ const parseProperty = (payload: unknown): ProviderProperty => {
 const request = async (path: string, init?: RequestInit): Promise<Response> => {
   const response = await fetch(`${API_URL}/api/properties${path}`, {
     ...init,
-    credentials: "same-origin",
+    credentials: "include",
     headers: {
       ...(init?.body && !(init.body instanceof FormData)
         ? { "Content-Type": "application/json" }

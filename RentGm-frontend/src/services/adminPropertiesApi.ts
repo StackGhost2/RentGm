@@ -72,7 +72,7 @@ const parseAdminProperty = (value: unknown): AdminProperty => {
 
 export const fetchAdminProperties = async (): Promise<AdminProperty[]> => {
   const response = await fetch(`${API_URL}/api/properties/admin`, {
-    credentials: "same-origin",
+    credentials: "include",
   });
   if (!response.ok) throw new Error(await getErrorMessage(response));
 
@@ -97,7 +97,7 @@ export const updateAdminPropertyStatus = async (
     {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      credentials: "same-origin",
+      credentials: "include",
       body: JSON.stringify({ status }),
     },
   );

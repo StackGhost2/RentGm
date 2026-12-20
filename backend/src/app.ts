@@ -20,8 +20,10 @@ import { viewingsRoutes } from "./modules/viewings/viewings.routes.js";
 const app = express();
 
 
-app.use(cors({ origin: "*" }));
-
+app.use(cors({
+  origin: process.env.FRONTEND_URL, // e.g. https://rentgm.example
+  credentials: true,
+}));
 app.use(helmet());
 app.use(pinoHttp());
 

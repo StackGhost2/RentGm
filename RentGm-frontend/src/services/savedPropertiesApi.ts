@@ -22,7 +22,7 @@ const readErrorMessage = async (response: Response): Promise<string> => {
 
 export const fetchSavedPropertyIds = async (): Promise<number[]> => {
   const response = await fetch(`${API_URL}/api/saved-properties`, {
-    credentials: "same-origin",
+    credentials: "include",
   });
   if (!response.ok) throw new Error(await readErrorMessage(response));
 
@@ -46,7 +46,7 @@ export const addSavedProperty = async (propertyId: number): Promise<void> => {
   const response = await fetch(`${API_URL}/api/saved-properties`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    credentials: "same-origin",
+    credentials: "include",
     body: JSON.stringify({ propertyId }),
   });
   if (!response.ok) throw new Error(await readErrorMessage(response));
@@ -55,7 +55,7 @@ export const addSavedProperty = async (propertyId: number): Promise<void> => {
 export const deleteSavedProperty = async (propertyId: number): Promise<void> => {
   const response = await fetch(
     `${API_URL}/api/saved-properties/${encodeURIComponent(String(propertyId))}`,
-    { method: "DELETE", credentials: "same-origin" },
+    { method: "DELETE", credentials: "include" },
   );
   if (!response.ok) throw new Error(await readErrorMessage(response));
 };

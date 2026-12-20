@@ -102,7 +102,7 @@ const parseSingleViewing = async (response: Response): Promise<ViewingRequest> =
 };
 
 export const fetchViewings = async (): Promise<ViewingRequest[]> => {
-  const response = await fetch(`${API_URL}/api/viewings`, { credentials: "same-origin" });
+  const response = await fetch(`${API_URL}/api/viewings`, { credentials: "include" });
   if (!response.ok) throw new Error(await getErrorMessage(response));
   const payload: unknown = await response.json();
   if (
@@ -129,7 +129,7 @@ export const createViewing = async (
   const response = await fetch(`${API_URL}/api/viewings`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    credentials: "same-origin",
+    credentials: "include",
     body: JSON.stringify({ propertyId, preferredAt, message }),
   });
   if (!response.ok) throw new Error(await getErrorMessage(response));
@@ -144,7 +144,7 @@ export const changeViewingStatus = async (
   const response = await fetch(`${API_URL}/api/viewings/${encodeURIComponent(id)}/status`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
-    credentials: "same-origin",
+    credentials: "include",
     body: JSON.stringify({ status: apiStatus }),
   });
   if (!response.ok) throw new Error(await getErrorMessage(response));
