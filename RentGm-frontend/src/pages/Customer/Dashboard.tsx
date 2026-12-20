@@ -1,17 +1,20 @@
 import {
+  ArrowRight,
   CalendarDays,
   ChevronRight,
   Clock3,
   Heart,
   MapPin,
   MessageCircle,
+  RotateCcw,
   Search,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useDemoSession } from "../../data/demoSession";
 import { useConversations } from "../../data/conversations";
-import { useSavedProperties } from "../../data/savedProperties";
+import { toggleSavedProperty, useSavedProperties } from "../../data/savedProperties";
+import PropertyCard, { PropertyCardSkeleton } from "../../components/property/PropertyCard";
 import { useViewings } from "../../data/viewings";
 import type { ProviderProperty } from "../../data/providerDatabase";
 import { fetchActiveProperties } from "../../services/propertiesApi";
@@ -49,6 +52,17 @@ const Dashboard = () => {
     request.status === "Pending" || request.status === "Confirmed"
   );
   const unreadMessages = conversations.reduce((total, conversation) => total + conversation.unreadCount, 0);
+  const upcomingCount = customerViewings.filter((request) => request.status === "Pending" || request.status === "Confirmed").length;
+  const firstName = (session?.name ?? "").split(" ")[0] || "there";
+  const [saveError, setSaveError] = useState("");
+  const handleToggleSave = async (id: number) => {
+    setSaveError("");
+    try {
+      await toggleSavedProperty(id);
+    } catch (error: unknown) {
+      setSaveError(error instanceof Error ? error.message : "Could not update saved properties.");
+    }
+  };
   const submitPropertySearch = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const query = propertySearch.trim();
@@ -56,112 +70,135 @@ const Dashboard = () => {
   };
 
   return (
-    <div>
-      <div className="dashboard-header">
+    <div className="customer-page dash">
+      <header className="dash-hero">
         <div>
-          <p className="dashboard-greeting">Welcome back, {session?.name || "there"}!</p>
-          <h1>Find your next home.</h1>
-          <p>Explore properties and manage your rental journey.</p>
+          <span className="ui-eyebrow">Your rental journey</span>
+          <h1>Welcome back, {firstName}</h1>
+          <p>Pick up where you left off: saved homes, viewings and messages in one place.</p>
         </div>
+
+        <form className="dash-search" onSubmit={submitPropertySearch} role="search">
+          <Search size={19} aria-hidden="true" />
+          <input
+            type="search"
+            aria-label="Search properties by location or type"
+            placeholder="Search by area, e.g. Kololi or Brufut"
+            value={propertySearch}
+            onChange={(event) => setPropertySearch(event.target.value)}
+          />
+          <button type="submit" className="ui-btn ui-btn--primary">Search</button>
+        </form>
+      </header>
+
+      <div className="customer-stats">
+        <Link to="/customer/saved" className="customer-stat">
+          <span className="customer-stat-icon customer-stat-icon--danger"><Heart size={20} aria-hidden="true" /></span>
+          <span className="customer-stat-text">
+            <span>Saved properties</span>
+            <strong>{savedProperties.length}</strong>
+          </span>
+          <ChevronRight size={18} className="customer-stat-go" aria-hidden="true" />
+        </Link>
+        <Link to="/customer/viewings" className="customer-stat">
+          <span className="customer-stat-icon"><CalendarDays size={20} aria-hidden="true" /></span>
+          <span className="customer-stat-text">
+            <span>Upcoming viewings</span>
+            <strong>{upcomingCount}</strong>
+          </span>
+          <ChevronRight size={18} className="customer-stat-go" aria-hidden="true" />
+        </Link>
+        <Link to="/customer/messages" className="customer-stat">
+          <span className="customer-stat-icon customer-stat-icon--success"><MessageCircle size={20} aria-hidden="true" /></span>
+          <span className="customer-stat-text">
+            <span>Unread messages</span>
+            <strong>{unreadMessages}</strong>
+          </span>
+          <ChevronRight size={18} className="customer-stat-go" aria-hidden="true" />
+        </Link>
       </div>
 
-      <form className="dashboard-search" onSubmit={submitPropertySearch}>
-        <Search size={18} />
-        <input
-          type="search"
-          aria-label="Search properties by location or type"
-          placeholder="Search by location, property type..."
-          value={propertySearch}
-          onChange={(event) => setPropertySearch(event.target.value)}
-        />
-        <button type="submit" className="dashboard-search-button">Search</button>
-      </form>
-
-      <div className="dashboard-stats">
-        <div className="dashboard-stat">
-          <div className="stat-icon"><Heart size={18} /></div>
-          <div><span>Saved Properties</span><strong>{savedProperties.length}</strong></div>
-        </div>
-        <div className="dashboard-stat">
-          <div className="stat-icon"><CalendarDays size={18} /></div>
+      <section className="customer-section">
+        <div className="customer-section-head">
           <div>
-            <span>Upcoming Viewings</span>
-            <strong>{customerViewings.filter((request) => request.status === "Pending" || request.status === "Confirmed").length}</strong>
+            <h2>Next viewing</h2>
+            <p>Your next scheduled property visit.</p>
           </div>
-        </div>
-        <div className="dashboard-stat">
-          <div className="stat-icon"><MessageCircle size={18} /></div>
-          <div><span>Unread Messages</span><strong>{unreadMessages}</strong></div>
-        </div>
-      </div>
-
-      <section className="dashboard-section">
-        <div className="section-heading">
-          <div><h2>Upcoming Viewing</h2><p>Your next scheduled property viewing.</p></div>
-          <Link to="/customer/viewings">View all<ChevronRight size={14} /></Link>
+          <Link to="/customer/viewings" className="customer-link-arrow">All viewings <ArrowRight size={16} aria-hidden="true" /></Link>
         </div>
         {nextViewing ? (
-          <div className="upcoming-viewing">
-            <div className="viewing-property-image">
-              <img src={nextViewing.image} alt={nextViewing.property} />
-            </div>
-            <div className="viewing-details">
-              <span className="viewing-status">{nextViewing.status}</span>
+          <article className="dash-viewing">
+            <img className="dash-viewing-image" src={nextViewing.image} alt={nextViewing.property} />
+            <div className="dash-viewing-body">
+              <span className={`customer-pill customer-pill--${nextViewing.status === "Confirmed" ? "success" : "warning"}`}>
+                {nextViewing.status}
+              </span>
               <h3>{nextViewing.property}</h3>
-              <p><MapPin size={14} />{nextViewing.location}</p>
-              <div className="viewing-time">
-                <div><CalendarDays size={15} />{new Date(nextViewing.preferredAt).toLocaleDateString("en-GM", { dateStyle: "full" })}</div>
-                <div><Clock3 size={15} />{new Date(nextViewing.preferredAt).toLocaleTimeString("en-GM", { hour: "numeric", minute: "2-digit" })}</div>
-              </div>
+              <p className="dash-viewing-location"><MapPin size={15} aria-hidden="true" />{nextViewing.location}</p>
             </div>
-            <Link className="viewing-action" to={`/customer/properties/${nextViewing.propertyId}`}>View Details</Link>
-          </div>
+            <div className="dash-viewing-when">
+              <div><CalendarDays size={17} aria-hidden="true" />{new Date(nextViewing.preferredAt).toLocaleDateString("en-GM", { weekday: "short", day: "numeric", month: "long" })}</div>
+              <div><Clock3 size={17} aria-hidden="true" />{new Date(nextViewing.preferredAt).toLocaleTimeString("en-GM", { hour: "numeric", minute: "2-digit" })}</div>
+            </div>
+            <Link className="ui-btn ui-btn--ghost" to={`/customer/properties/${nextViewing.propertyId}`}>View property</Link>
+          </article>
         ) : (
-          <p>No scheduled viewings yet. <Link to="/customer/properties">Browse properties</Link> to request one.</p>
+          <div className="customer-empty customer-empty--inline">
+            <span className="customer-empty-icon"><CalendarDays size={22} aria-hidden="true" /></span>
+            <div>
+              <h3>No viewings scheduled</h3>
+              <p>Found a place you like? Request a viewing from its listing page.</p>
+            </div>
+            <Link to="/customer/properties" className="ui-btn ui-btn--ghost">Browse rentals</Link>
+          </div>
         )}
       </section>
 
-      <section className="dashboard-section">
-        <div className="section-heading">
-          <div><h2>Saved Properties</h2><p>Properties you've saved for later.</p></div>
-          <Link to="/customer/saved">View all<ChevronRight size={14} /></Link>
+      <section className="customer-section">
+        <div className="customer-section-head">
+          <div>
+            <h2>Saved properties</h2>
+            <p>Homes you've shortlisted for later.</p>
+          </div>
+          <Link to="/customer/saved" className="customer-link-arrow">View all <ArrowRight size={16} aria-hidden="true" /></Link>
         </div>
-        {propertiesError && (
-          <p role="alert">
-            {propertiesError}{' '}
-            <button type="button" onClick={() => {
-              setPropertiesError("");
-              setIsLoadingProperties(true);
-              setReloadProperties((attempt) => attempt + 1);
-            }}>Retry</button>
-          </p>
+        {(saveError || propertiesError) && (
+          <div className="customer-alert" role="alert">
+            <span>{saveError || propertiesError}</span>
+            {propertiesError && (
+              <button type="button" className="ui-btn ui-btn--ghost" onClick={() => {
+                setPropertiesError("");
+                setIsLoadingProperties(true);
+                setReloadProperties((attempt) => attempt + 1);
+              }}><RotateCcw size={15} aria-hidden="true" /> Retry</button>
+            )}
+          </div>
         )}
-        {isLoadingProperties ? <p role="status">Loading saved properties...</p> : savedProperties.length ? (
-          <div className="saved-properties-grid">
+        {isLoadingProperties ? (
+          <div className="customer-card-grid" role="status" aria-label="Loading saved properties">
+            {Array.from({ length: 3 }, (_, index) => <PropertyCardSkeleton key={index} />)}
+          </div>
+        ) : savedProperties.length ? (
+          <div className="customer-card-grid">
             {savedProperties.slice(0, 3).map((property) => (
-              <Link
-                to={`/customer/properties/${property.id}`}
-                className="dashboard-property-card"
+              <PropertyCard
                 key={property.id}
-              >
-                <div className="dashboard-property-image">
-                  {property.images[0] ? (
-                    <img src={property.images[0]} alt={property.title} />
-                  ) : (
-                    <div className="dashboard-property-image-placeholder" role="img" aria-label="No property photo available" />
-                  )}
-                  <Heart size={16} className="saved-heart" fill="currentColor" />
-                </div>
-                <div className="dashboard-property-body">
-                  <h3>{property.title}</h3>
-                  <p><MapPin size={13} />{property.location}</p>
-                  <strong>D{property.price.toLocaleString("en-GM")}<span>/ month</span></strong>
-                </div>
-              </Link>
+                property={property}
+                to={`/customer/properties/${property.id}`}
+                saved
+                onToggleSave={(id) => void handleToggleSave(id)}
+              />
             ))}
           </div>
-        ) : (
-          <p>No saved properties yet. <Link to="/customer/properties">Browse available rentals</Link>.</p>
+        ) : !propertiesError && (
+          <div className="customer-empty customer-empty--inline">
+            <span className="customer-empty-icon"><Heart size={22} aria-hidden="true" /></span>
+            <div>
+              <h3>Nothing saved yet</h3>
+              <p>Tap the heart on any listing to keep it here.</p>
+            </div>
+            <Link to="/customer/properties" className="ui-btn ui-btn--ghost">Browse rentals</Link>
+          </div>
         )}
       </section>
     </div>

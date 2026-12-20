@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
+import { CircleAlert, CircleCheck, Clock, Flag, Search, X } from 'lucide-react';
+import { formatAdminDate } from './adminFormat';
 import AdminLayout from '../../components/admin/AdminLayout';
 import type { AdminReport, ReportStatus } from '../../data/adminDatabase';
 import { fetchAdminReports, updateAdminReport as saveAdminReport } from '../../services/adminApi';
 
-const formatReportDate = (date: string) => date;
+const formatReportDate = formatAdminDate;
 
 const AdminReports = () => {
   const [reports, setReports] = useState<AdminReport[]>([]);
@@ -149,22 +151,20 @@ const AdminReports = () => {
             }}>Retry</button>
           </div>
         )}
-        {isLoading && <p role="status">Loading reports...</p>}
+        {isLoading && <p className="admin-loading" role="status">Loading reports…</p>}
 
         <section>
-          <div className="admin-page-heading">
+          <header className="admin-page-header">
             <div>
-              <h2>Reported Listings and Issues</h2>
-              <p>
-                Review concerns submitted by users and record
-                appropriate administrative decisions.
-              </p>
+              <span className="ui-eyebrow">Trust &amp; safety</span>
+              <h1>Reports</h1>
+              <p>Review concerns submitted by users and record the decisions you make.</p>
             </div>
-          </div>
+          </header>
 
           <div className="admin-report-stats">
             <div className="admin-report-stat">
-              <span className="admin-report-stat-icon">⚑</span>
+              <span className="admin-stat-icon blue"><Flag size={22} aria-hidden="true" /></span>
               <div>
                 <p>Total Reports</p>
                 <strong>{counts.total}</strong>
@@ -172,7 +172,7 @@ const AdminReports = () => {
             </div>
 
             <div className="admin-report-stat">
-              <span className="admin-report-stat-icon open">!</span>
+              <span className="admin-stat-icon red"><CircleAlert size={22} aria-hidden="true" /></span>
               <div>
                 <p>Open Reports</p>
                 <strong>{counts.open}</strong>
@@ -180,9 +180,7 @@ const AdminReports = () => {
             </div>
 
             <div className="admin-report-stat">
-              <span className="admin-report-stat-icon investigating">
-                ◷
-              </span>
+<span className="admin-stat-icon orange"><Clock size={22} aria-hidden="true" /></span>
               <div>
                 <p>Investigating</p>
                 <strong>{counts.investigating}</strong>
@@ -190,7 +188,7 @@ const AdminReports = () => {
             </div>
 
             <div className="admin-report-stat">
-              <span className="admin-report-stat-icon resolved">✓</span>
+              <span className="admin-stat-icon green"><CircleCheck size={22} aria-hidden="true" /></span>
               <div>
                 <p>Resolved</p>
                 <strong>{counts.resolved}</strong>
@@ -216,7 +214,7 @@ const AdminReports = () => {
 
             <div className="admin-report-filters">
               <div className="admin-report-search">
-                <span>⌕</span>
+                <Search size={17} aria-hidden="true" />
                 <input
                   type="search"
                   placeholder="Search reference, property or user..."
@@ -358,9 +356,7 @@ const AdminReports = () => {
           </section>
 
           <p className="admin-report-demo-note">
-            Report updates are saved in this browser only, not to a
-            server. Changing a report's status does not automatically
-            remove or modify a property listing.
+            Report decisions are saved to RentGM. Changing a report's status does not automatically remove or modify the listing. Use Properties to deactivate it.
           </p>
         </section>
 
@@ -393,7 +389,7 @@ const AdminReports = () => {
                 aria-label="Close report details"
                 onClick={closeDetails}
               >
-                ×
+                <X size={20} aria-hidden="true" />
               </button>
             </div>
 
@@ -418,7 +414,7 @@ const AdminReports = () => {
 
                   <div>
                     <span>Date submitted</span>
-                    <strong>{selectedReport.submittedDate}</strong>
+                    <strong>{formatReportDate(selectedReport.submittedDate)}</strong>
                   </div>
 
                   <div>

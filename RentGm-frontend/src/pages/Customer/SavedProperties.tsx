@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Heart, RotateCcw, Search } from 'lucide-react';
+import PropertyCard, { PropertyCardSkeleton } from '../../components/property/PropertyCard';
 import type { ProviderProperty } from '../../data/providerDatabase';
 import { useSavedProperties, toggleSavedProperty } from '../../data/savedProperties';
 import { fetchActiveProperties } from '../../services/propertiesApi';
@@ -60,86 +62,64 @@ const SavedProperties = () => {
     <div className="customer-page">
       <div className="customer-page-header">
         <div>
-          <h1>Saved Properties</h1>
-          <p>Properties you've saved while searching for your next home.</p>
+          <h1>Saved properties</h1>
+          <p>Homes you've shortlisted while searching for your next place.</p>
         </div>
-        <Link to="/customer/properties" className="customer-primary-btn">
-          Find More Properties
+        <Link to="/customer/properties" className="ui-btn ui-btn--primary">
+          <Search size={17} aria-hidden="true" />
+          Find more rentals
         </Link>
       </div>
 
-      <div className="saved-properties-toolbar">
-        <div className="saved-count">{savedProperties.length} saved properties</div>
-        <div className="saved-search">
-          <span>⌕</span>
+      <div className="customer-toolbar">
+        <p className="customer-toolbar-count">
+          <strong>{savedProperties.length}</strong> saved {savedProperties.length === 1 ? 'property' : 'properties'}
+        </p>
+        <label className="customer-search">
+          <Search size={17} aria-hidden="true" />
+          <span className="sr-only">Search saved properties</span>
           <input
             type="search"
-            placeholder="Search saved properties..."
+            placeholder="Search saved properties"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
           />
-        </div>
+        </label>
       </div>
 
-      {actionError && <p role="alert">{actionError}</p>}
+      {actionError && <p role="alert" className="customer-alert">{actionError}</p>}
       {isLoading ? (
-        <p role="status">Loading saved properties...</p>
+        <div className="customer-card-grid" role="status" aria-label="Loading saved properties">
+          {Array.from({ length: 3 }, (_, index) => <PropertyCardSkeleton key={index} />)}
+        </div>
       ) : loadError ? (
-        <div className="empty-state">
+        <div className="customer-empty">
+          <span className="customer-empty-icon"><RotateCcw size={24} aria-hidden="true" /></span>
           <h2>Could not load saved properties</h2>
           <p role="alert">{loadError}</p>
-          <button type="button" className="customer-primary-btn" onClick={retryLoadingProperties}>
+          <button type="button" className="ui-btn ui-btn--primary" onClick={retryLoadingProperties}>
             Try again
           </button>
         </div>
       ) : savedProperties.length > 0 ? (
-        <div className="saved-properties-grid">
+        <div className="customer-card-grid">
           {savedProperties.map((property) => (
-            <article className="saved-property-card" key={property.id}>
-              <div className="saved-property-image">
-                <img src={property.images[0]} alt={property.title} />
-                <button
-                  type="button"
-                  className="saved-property-button"
-                  aria-label={`Remove ${property.title} from saved properties`}
-                  onClick={() => void removeSavedProperty(property.id)}
-                >
-                  ♥
-                </button>
-                <span className="saved-property-type">{property.type}</span>
-              </div>
-
-              <div className="saved-property-content">
-                <div className="saved-property-price">
-                  <strong>D{property.price.toLocaleString('en-GM')}</strong>
-                  <span>/month</span>
-                </div>
-                <h2>{property.title}</h2>
-                <p className="saved-property-location">
-                  <span>⌖</span>
-                  {property.location}
-                </p>
-                <div className="saved-property-features">
-                  <span>{property.bedrooms} Beds</span>
-                  <span>{property.bathrooms} Baths</span>
-                </div>
-                <Link
-                  to={`/customer/properties/${property.id}`}
-                  className="saved-property-link"
-                >
-                  View Property
-                </Link>
-              </div>
-            </article>
+            <PropertyCard
+              key={property.id}
+              property={property}
+              to={`/customer/properties/${property.id}`}
+              saved
+              onToggleSave={(id) => void removeSavedProperty(id)}
+            />
           ))}
         </div>
       ) : (
-        <div className="empty-state">
-          <div className="empty-state-icon">♡</div>
-          <h2>No saved properties yet</h2>
-          <p>Properties you save while browsing will appear here.</p>
-          <Link to="/customer/properties" className="customer-primary-btn">
-            Browse Properties
+        <div className="customer-empty">
+          <span className="customer-empty-icon"><Heart size={24} aria-hidden="true" /></span>
+          <h2>{search ? 'No saved properties match your search' : 'No saved properties yet'}</h2>
+          <p>{search ? 'Try a different name.' : 'Tap the heart on any listing to keep it here for later.'}</p>
+          <Link to="/customer/properties" className="ui-btn ui-btn--primary">
+            Browse rentals
           </Link>
         </div>
       )}

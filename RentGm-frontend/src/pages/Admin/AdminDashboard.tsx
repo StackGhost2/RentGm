@@ -1,5 +1,16 @@
 
 import { Link } from 'react-router-dom';
+import {
+  ArrowRight,
+  BadgeCheck,
+  Building2,
+  ChevronRight,
+  ClipboardCheck,
+  Flag,
+  UsersRound,
+  type LucideIcon,
+} from 'lucide-react';
+import { formatAdminDate } from './adminFormat';
 import { useEffect, useState } from 'react';
 import AdminLayout from '../../components/admin/AdminLayout';
 import type { AdminProperty, AdminReport, AdminUser } from '../../data/adminDatabase';
@@ -49,12 +60,13 @@ const AdminDashboard = () => {
     reporter: report.reportedBy,
     priority: report.status === 'Open' ? 'High' : 'Medium',
   }));
-  const stats = [
-    { label: 'Total Users', icon: '♙', color: 'green' },
-    { label: 'Total Properties', icon: '⌂', color: 'blue' },
-    { label: 'Pending Approvals', icon: '✓', color: 'orange' },
-    { label: 'Unresolved Reports', icon: '⚑', color: 'red' },
-  ].map((stat) => {
+  const statDefinitions: { label: string; icon: LucideIcon; color: string }[] = [
+    { label: 'Total Users', icon: UsersRound, color: 'blue' },
+    { label: 'Total Properties', icon: Building2, color: 'green' },
+    { label: 'Pending Approvals', icon: ClipboardCheck, color: 'orange' },
+    { label: 'Unresolved Reports', icon: Flag, color: 'red' },
+  ];
+  const stats = statDefinitions.map((stat) => {
     const valueByLabel: Record<string, number> = {
       'Total Users': users.length,
       'Total Properties': properties.length,
@@ -92,22 +104,18 @@ const AdminDashboard = () => {
             }}>Retry</button>
           </div>
         )}
-        {isLoading && <p role="status">Loading dashboard data...</p>}
-        <section className="admin-welcome">
-          {/*
-            Welcome banner gives the page a human-friendly introduction and frames
-            the dashboard as a control center for moderation and oversight.
-          */}
+        {isLoading && <p className="admin-loading" role="status">Loading dashboard data…</p>}
+        <header className="admin-page-header">
           <div>
-            <h2>Welcome back, Admin!</h2>
-            <p>
-              Monitor activity, review property listings, and keep
-              RentGM running smoothly.
-            </p>
+            <span className="ui-eyebrow">Overview</span>
+            <h1>Welcome back</h1>
+            <p>Monitor activity, review property listings and keep RentGM running smoothly.</p>
           </div>
-
-          <div className="admin-welcome-icon">⌂</div>
-        </section>
+          <Link to="/admin/properties" className="ui-btn ui-btn--primary">
+            <ClipboardCheck size={18} aria-hidden="true" />
+            Review listings
+          </Link>
+        </header>
 
         <section className="admin-stats-grid">
           {/*
@@ -118,7 +126,7 @@ const AdminDashboard = () => {
           {stats.map((stat) => (
             <article className="admin-stat-card" key={stat.label}>
               <div className={`admin-stat-icon ${stat.color}`}>
-                {stat.icon}
+                <stat.icon size={22} aria-hidden="true" />
               </div>
 
               <div className="admin-stat-content">
@@ -143,7 +151,7 @@ const AdminDashboard = () => {
                 <p>Recently registered platform users.</p>
               </div>
 
-              <Link to="/admin/users">View all</Link>
+              <Link to="/admin/users" className="admin-panel-link">View all <ArrowRight size={16} aria-hidden="true" /></Link>
             </div>
 
             <div className="admin-table-wrapper">
@@ -175,7 +183,7 @@ const AdminDashboard = () => {
 
                       <td>{user.role}</td>
 
-                      <td>{user.joined}</td>
+                      <td>{formatAdminDate(user.joined)}</td>
 
                       <td>
                         <span
@@ -209,39 +217,39 @@ const AdminDashboard = () => {
 
             <div className="admin-quick-actions">
               <Link to="/admin/properties" className="admin-quick-action">
-                <span className="blue">⌂</span>
+                <span className="admin-quick-icon blue"><Building2 size={20} aria-hidden="true" /></span>
                 <div>
                   <strong>Review Properties</strong>
                   <small>Approve or reject listings</small>
                 </div>
-                <span className="arrow">›</span>
+                <ChevronRight className="arrow" size={18} aria-hidden="true" />
               </Link>
 
               <Link to="/admin/users" className="admin-quick-action">
-                <span className="green">♙</span>
+                <span className="admin-quick-icon green"><UsersRound size={20} aria-hidden="true" /></span>
                 <div>
                   <strong>Manage Users</strong>
                   <small>View and manage accounts</small>
                 </div>
-                <span className="arrow">›</span>
+                <ChevronRight className="arrow" size={18} aria-hidden="true" />
               </Link>
 
               <Link to="/admin/verifications" className="admin-quick-action">
-                <span className="orange">✓</span>
+                <span className="admin-quick-icon orange"><BadgeCheck size={20} aria-hidden="true" /></span>
                 <div>
                   <strong>Verify Listings</strong>
                   <small>Review pending verifications</small>
                 </div>
-                <span className="arrow">›</span>
+                <ChevronRight className="arrow" size={18} aria-hidden="true" />
               </Link>
 
               <Link to="/admin/reports" className="admin-quick-action">
-                <span className="red">⚑</span>
+                <span className="admin-quick-icon red"><Flag size={20} aria-hidden="true" /></span>
                 <div>
                   <strong>Investigate Reports</strong>
                   <small>Resolve reported issues</small>
                 </div>
-                <span className="arrow">›</span>
+                <ChevronRight className="arrow" size={18} aria-hidden="true" />
               </Link>
             </div>
           </article>
@@ -259,7 +267,7 @@ const AdminDashboard = () => {
               <p>Listings that may need administrator approval.</p>
             </div>
 
-            <Link to="/admin/properties">View all properties</Link>
+            <Link to="/admin/properties" className="admin-panel-link">View all properties <ArrowRight size={16} aria-hidden="true" /></Link>
           </div>
 
           <div className="admin-table-wrapper">
@@ -276,6 +284,11 @@ const AdminDashboard = () => {
               </thead>
 
               <tbody>
+                {!isLoading && pendingProperties.length === 0 && (
+                  <tr>
+                    <td colSpan={6} className="admin-table-empty">No listings are waiting for review.</td>
+                  </tr>
+                )}
                 {pendingProperties.map((property) => (
                   <tr key={property.id}>
                     <td>
@@ -308,13 +321,16 @@ const AdminDashboard = () => {
               <p>Reported listings requiring attention.</p>
             </div>
 
-            <Link to="/admin/reports">Manage reports</Link>
+            <Link to="/admin/reports" className="admin-panel-link">Manage reports <ArrowRight size={16} aria-hidden="true" /></Link>
           </div>
 
           <div className="admin-report-list">
+            {!isLoading && recentReports.length === 0 && (
+              <p className="admin-table-empty">No reports have been submitted.</p>
+            )}
             {recentReports.map((report) => (
               <div className="admin-report-item" key={report.id}>
-                <div className="admin-report-icon">⚑</div>
+                <div className="admin-report-icon"><Flag size={18} aria-hidden="true" /></div>
 
                 <div className="admin-report-info">
                   <strong>{report.property}</strong>
@@ -347,8 +363,8 @@ const AdminDashboard = () => {
             Footer metadata identifies the portal as an admin-only context and also
             signals that the current data is demo content rather than production data.
           */}
-          <span>© 2026 RentGM Administration</span>
-          <span>Admin Portal · Live data</span>
+          <span>© {new Date().getFullYear()} RentGM Administration</span>
+          <span>Admin portal</span>
         </footer>
     </AdminLayout>
   );

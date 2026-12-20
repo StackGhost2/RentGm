@@ -114,9 +114,6 @@ const Login = () => {
               {typeof loginMessage === 'string' && (
                 <p className="auth-success" role="status">{loginMessage}</p>
               )}
-              <p className="auth-demo-notice">
-                Sign in with your RentGM account. Your portal is determined by your account role.
-              </p>
 
               <div className="form-group">
 

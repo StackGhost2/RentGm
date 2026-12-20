@@ -1,3 +1,10 @@
+import {
+  Bath,
+  BedDouble,
+  Building2,
+  Plus,
+  Search,
+} from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import type { ProviderProperty } from '../../data/providerDatabase';
@@ -139,7 +146,8 @@ const ProviderProperties = () => {
           to="/provider/properties/add"
           className="provider-primary-btn"
         >
-          + Add Property
+          <Plus size={18} aria-hidden="true" />
+          Add property
         </Link>
       </header>
 
@@ -175,7 +183,7 @@ const ProviderProperties = () => {
         <div className="provider-property-toolbar">
 
           <div className="provider-search">
-            <span>⌕</span>
+            <Search size={18} aria-hidden="true" />
 
             <input
               type="text"
@@ -223,9 +231,6 @@ const ProviderProperties = () => {
                   {property.status}
                 </span>
 
-                <button className="provider-property-menu">
-                  ⋮
-                </button>
 
               </div>
 
@@ -238,18 +243,20 @@ const ProviderProperties = () => {
                 </div>
 
                 <strong className="provider-property-price">
-                  D{property.price.toLocaleString()}
-                  <span>/month</span>
+                  D{property.price.toLocaleString('en-GM')}
+                  <span> / month</span>
                 </strong>
 
                 <div className="provider-property-meta">
 
-                  <span>
-                    🛏 {property.bedrooms} Beds
-                  </span>
+                  {property.bedrooms > 0 && (
+                    <span>
+                      <BedDouble size={15} aria-hidden="true" /> {property.bedrooms} {property.bedrooms === 1 ? 'bed' : 'beds'}
+                    </span>
+                  )}
 
                   <span>
-                    ◉ {property.bathrooms} Baths
+                    <Bath size={15} aria-hidden="true" /> {property.bathrooms} {property.bathrooms === 1 ? 'bath' : 'baths'}
                   </span>
 
                   <span>
@@ -353,7 +360,7 @@ const ProviderProperties = () => {
         {/* Empty State */}
         {!isLoading && filteredProperties.length === 0 && (
           <div className="provider-empty-state">
-            <div>⌂</div>
+            <div><Building2 size={32} aria-hidden="true" /></div>
 
             <h3>No properties found</h3>
 

@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
+import { BadgeCheck, CircleX, Clock, FileText, Search, X } from 'lucide-react';
+import { formatAdminDate } from './adminFormat';
 import AdminLayout from '../../components/admin/AdminLayout';
 import type { AdminVerification, VerificationStatus } from '../../data/adminDatabase';
 import { decideAdminVerification, fetchAdminVerifications } from '../../services/adminApi';
@@ -145,23 +147,21 @@ const AdminVerifications = () => {
             }}>Retry</button>
           </div>
         )}
-        {isLoading && <p role="status">Loading verifications...</p>}
+        {isLoading && <p className="admin-loading" role="status">Loading verifications…</p>}
 
         {/* Verification stats and the review queue are grouped here. */}
         <section>
-          <div className="admin-page-heading">
+          <header className="admin-page-header">
             <div>
-              <h2>Property Verification</h2>
-              <p>
-                Review verification submissions and record decisions
-                on property information.
-              </p>
+              <span className="ui-eyebrow">Trust &amp; safety</span>
+              <h1>Property verification</h1>
+              <p>Review verification submissions and record decisions on property information.</p>
             </div>
-          </div>
+          </header>
 
           <div className="admin-verification-stats">
             <div className="admin-verification-stat">
-              <span className="admin-verification-stat-icon">▤</span>
+              <span className="admin-stat-icon blue"><FileText size={22} aria-hidden="true" /></span>
               <div>
                 <p>Total Submissions</p>
                 <strong>{counts.total}</strong>
@@ -169,9 +169,7 @@ const AdminVerifications = () => {
             </div>
 
             <div className="admin-verification-stat">
-              <span className="admin-verification-stat-icon pending">
-                ◷
-              </span>
+<span className="admin-stat-icon orange"><Clock size={22} aria-hidden="true" /></span>
               <div>
                 <p>Awaiting Review</p>
                 <strong>{counts.pending}</strong>
@@ -179,9 +177,7 @@ const AdminVerifications = () => {
             </div>
 
             <div className="admin-verification-stat">
-              <span className="admin-verification-stat-icon verified">
-                ✓
-              </span>
+<span className="admin-stat-icon green"><BadgeCheck size={22} aria-hidden="true" /></span>
               <div>
                 <p>Verified</p>
                 <strong>{counts.verified}</strong>
@@ -189,9 +185,7 @@ const AdminVerifications = () => {
             </div>
 
             <div className="admin-verification-stat">
-              <span className="admin-verification-stat-icon rejected">
-                !
-              </span>
+<span className="admin-stat-icon red"><CircleX size={22} aria-hidden="true" /></span>
               <div>
                 <p>Rejected</p>
                 <strong>{counts.rejected}</strong>
@@ -217,7 +211,7 @@ const AdminVerifications = () => {
 
             <div className="admin-verification-filters">
               <div className="admin-verification-search">
-                <span>⌕</span>
+                <Search size={17} aria-hidden="true" />
                 <input
                   type="search"
                   placeholder="Search property, owner or reference..."
@@ -285,7 +279,7 @@ const AdminVerifications = () => {
                         </div>
                       </td>
 
-                      <td>{verification.submittedDate}</td>
+                      <td>{formatAdminDate(verification.submittedDate)}</td>
 
                       <td>
                         <span
@@ -331,8 +325,7 @@ const AdminVerifications = () => {
           </section>
 
           <p className="admin-verification-demo-note">
-            Verification updates are saved in this browser only, not to
-            a server. No documents are actually attached.
+            Verification decisions are saved to RentGM. Document uploads are not available yet, so listed documents are labels only.
           </p>
         </section>
 
@@ -365,7 +358,7 @@ const AdminVerifications = () => {
                 aria-label="Close verification details"
                 onClick={closeDetails}
               >
-                ×
+                <X size={20} aria-hidden="true" />
               </button>
             </div>
 
@@ -397,7 +390,7 @@ const AdminVerifications = () => {
                   </div>
                   <div>
                     <span>Submission date</span>
-                    <strong>{selectedVerification.submittedDate}</strong>
+                    <strong>{formatAdminDate(selectedVerification.submittedDate)}</strong>
                   </div>
                 </div>
               </section>
@@ -433,7 +426,7 @@ const AdminVerifications = () => {
                   {selectedVerification.documents.map((document) => (
                     <li key={document}>
                       <span className="admin-verification-document-icon">
-                        ▤
+                        <FileText size={18} aria-hidden="true" />
                       </span>
                       <span>{document}</span>
                       <span className="admin-verification-document-label">

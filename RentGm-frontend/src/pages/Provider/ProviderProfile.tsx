@@ -1,3 +1,7 @@
+import {
+  BadgeCheck,
+  CheckCircle2,
+} from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { ProviderProperty } from '../../data/providerDatabase';
@@ -178,14 +182,11 @@ const ProviderProfile = () => {
               <p>{formData.accountType}</p>
 
               <span className="provider-profile-status">
-                ● Active Provider
+                <BadgeCheck size={14} aria-hidden="true" />
+                Active provider
               </span>
             </div>
 
-            <div className="provider-profile-header-meta">
-              <span>Member since</span>
-              <strong>January 2026</strong>
-            </div>
           </section>
 
           {/* Personal Information */}
@@ -302,7 +303,8 @@ const ProviderProfile = () => {
                 {saveError && <span className="provider-action-error" role="alert">{saveError}</span>}
                 {saved && (
                   <span className="provider-save-success">
-                    ✓ Changes saved successfully
+                    <CheckCircle2 size={16} aria-hidden="true" />
+                    Changes saved
                   </span>
                 )}
 

@@ -123,9 +123,6 @@ const Register = () => {
             </div>
 
             <form className="auth-form" onSubmit={handleSubmit}>
-              <p className="auth-demo-notice">
-                Create a customer or provider account. Admin accounts are created separately.
-              </p>
 
               <div className="form-group">
 

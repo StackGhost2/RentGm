@@ -1,5 +1,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
+import { Ban, Clock, Search, SearchX, UserCheck, UsersRound, X } from 'lucide-react';
+import { formatAdminDate } from './adminFormat';
 import AdminLayout from '../../components/admin/AdminLayout';
 import type { AdminUser, UserStatus } from '../../data/adminDatabase';
 import { fetchAdminUsers, updateAdminUser } from '../../services/adminApi';
@@ -117,6 +119,13 @@ const AdminUsers = () => {
 
   return (
     <AdminLayout>
+        <header className="admin-page-header">
+          <div>
+            <span className="ui-eyebrow">Management</span>
+            <h1>Users</h1>
+            <p>Review registered accounts and manage their access to RentGM.</p>
+          </div>
+        </header>
 
         {loadError && (
           <div className="admin-notice" role="alert">
@@ -128,7 +137,7 @@ const AdminUsers = () => {
             }}>Retry</button>
           </div>
         )}
-        {isLoading && <p role="status">Loading users...</p>}
+        {isLoading && <p className="admin-loading" role="status">Loading users…</p>}
 
         {/* Toast-style notice shown after account changes. */}
         {notice && (
@@ -138,7 +147,7 @@ const AdminUsers = () => {
               onClick={() => setNotice('')}
               aria-label="Dismiss notification"
             >
-              ×
+              <X size={20} aria-hidden="true" />
             </button>
           </div>
         )}
@@ -146,7 +155,7 @@ const AdminUsers = () => {
         {/* Summary cards show counts for all, active, pending, and suspended users. */}
         <section className="admin-stats-grid admin-user-stats">
           <article className="admin-stat-card">
-            <div className="admin-stat-icon blue">♙</div>
+            <div className="admin-stat-icon blue"><UsersRound size={22} aria-hidden="true" /></div>
             <div className="admin-stat-content">
               <span>Total Users</span>
               <h2>{users.length}</h2>
@@ -155,7 +164,7 @@ const AdminUsers = () => {
           </article>
 
           <article className="admin-stat-card">
-            <div className="admin-stat-icon green">✓</div>
+            <div className="admin-stat-icon green"><UserCheck size={22} aria-hidden="true" /></div>
             <div className="admin-stat-content">
               <span>Active Accounts</span>
               <h2>{activeCount}</h2>
@@ -164,7 +173,7 @@ const AdminUsers = () => {
           </article>
 
           <article className="admin-stat-card">
-            <div className="admin-stat-icon orange">◷</div>
+            <div className="admin-stat-icon orange"><Clock size={22} aria-hidden="true" /></div>
             <div className="admin-stat-content">
               <span>Pending Accounts</span>
               <h2>{pendingCount}</h2>
@@ -173,7 +182,7 @@ const AdminUsers = () => {
           </article>
 
           <article className="admin-stat-card">
-            <div className="admin-stat-icon red">⊘</div>
+            <div className="admin-stat-icon red"><Ban size={22} aria-hidden="true" /></div>
             <div className="admin-stat-content">
               <span>Suspended Accounts</span>
               <h2>{suspendedCount}</h2>
@@ -195,7 +204,7 @@ const AdminUsers = () => {
 
           <div className="admin-user-filters">
             <div className="admin-user-search">
-              <span>⌕</span>
+              <Search size={17} aria-hidden="true" />
               <input
                 type="search"
                 value={search}
@@ -280,7 +289,7 @@ const AdminUsers = () => {
                       </span>
                     </td>
 
-                    <td>{user.joined}</td>
+                    <td>{formatAdminDate(user.joined)}</td>
 
                     <td>
                       <span
@@ -334,7 +343,7 @@ const AdminUsers = () => {
                   <tr>
                     <td colSpan={6}>
                       <div className="admin-empty-users">
-                        <span>⌕</span>
+                        <SearchX size={26} aria-hidden="true" />
                         <strong>No users found</strong>
                         <p>Try changing your search or filters.</p>
                       </div>
@@ -369,7 +378,7 @@ const AdminUsers = () => {
                   onClick={() => setSelectedUser(null)}
                   aria-label="Close user details"
                 >
-                  ×
+                  <X size={20} aria-hidden="true" />
                 </button>
               </div>
 
@@ -392,7 +401,7 @@ const AdminUsers = () => {
                 </div>
                 <div>
                   <span>Date Joined</span>
-                  <strong>{selectedUser.joined}</strong>
+                  <strong>{formatAdminDate(selectedUser.joined)}</strong>
                 </div>
                 <div>
                   <span>Account Status</span>

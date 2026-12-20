@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, MessageCircle, Search, SendHorizontal } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { reloadConversations, useConversations } from '../../data/conversations';
 import {
@@ -168,8 +168,8 @@ const Messages = () => {
   return (
     <div className={`customer-page messages-page${isChatOpen ? ' messages-page--chat-open' : ''}`}>
       <div className="customer-page-header">
-        <div><h1>Messages</h1><p>Communicate with property owners and agents.</p></div>
-        <Link to="/customer/properties" className="customer-primary-btn">Find Properties</Link>
+        <div><h1>Messages</h1><p>Chat with property owners and agents about their listings.</p></div>
+        <Link to="/customer/properties" className="ui-btn ui-btn--ghost"><Search size={17} aria-hidden="true" />Find rentals</Link>
       </div>
 
       <div className={`messages-container${isChatOpen ? ' messages-container--chat-open' : ''}`}>
@@ -178,15 +178,16 @@ const Messages = () => {
             <h2>Conversations</h2>
             <span>{conversations.length}</span>
           </div>
-          <div className="conversation-search">
-            <span>⌕</span>
+          <label className="conversation-search">
+            <Search size={16} aria-hidden="true" />
+            <span className="sr-only">Search conversations</span>
             <input
               type="search"
               placeholder="Search conversations..."
               value={search}
               onChange={(event) => setSearch(event.target.value)}
             />
-          </div>
+          </label>
           <div className="conversation-list">
             {filteredConversations.map((conversation) => (
               <button
@@ -230,22 +231,22 @@ const Messages = () => {
                   </div>
                   <div>
                     <h2>{selectedConversation.provider.fullName}</h2>
-                    <p>Property Provider · {selectedConversation.property.title}</p>
+                    <p>Property owner · {selectedConversation.property.title}</p>
                   </div>
                 </div>
-                <Link to={`/customer/properties/${selectedConversation.property.id}`} className="chat-property-link">View Property</Link>
+                <Link to={`/customer/properties/${selectedConversation.property.id}`} className="ui-btn ui-btn--ghost chat-property-link">View property</Link>
               </div>
               {actionError?.conversationId === selectedConversation.id && (
                 <p className="customer-action-error" role="alert">{actionError.message}</p>
               )}
               <div className="chat-messages">
-                <div className="chat-date">Conversation</div>
+                <div className="chat-date">About {selectedConversation.property.title}</div>
                 {loadedConversationId === selectedConversation.id &&
                   messagePage?.conversationId === selectedConversation.id &&
                   messagePage.hasMore && (
                     <button
                       type="button"
-                      className="profile-secondary-btn"
+                      className="ui-btn ui-btn--ghost chat-load-older"
                       onClick={() => void handleLoadOlderMessages()}
                       disabled={isLoadingOlder}
                     >
@@ -277,13 +278,17 @@ const Messages = () => {
                   aria-label="Message"
                   maxLength={5000}
                 />
-                <button type="button" className="chat-send-btn" onClick={() => void handleSendMessage()} disabled={!message.trim() || isSending}>
-                  {isSending ? 'Sending...' : 'Send'}
+                <button type="button" className="ui-btn ui-btn--primary chat-send-btn" onClick={() => void handleSendMessage()} disabled={!message.trim() || isSending}>
+                  <SendHorizontal size={17} aria-hidden="true" />
+                  <span>{isSending ? 'Sending...' : 'Send'}</span>
                 </button>
               </div>
             </>
           ) : (
-            <div className="conversation-empty chat-empty">Select a conversation or contact a provider to start messaging.</div>
+            <div className="conversation-empty chat-empty">
+              <span className="customer-empty-icon"><MessageCircle size={24} aria-hidden="true" /></span>
+              <p>Select a conversation, or message an owner from any listing to start one.</p>
+            </div>
           )}
         </section>
       </div>

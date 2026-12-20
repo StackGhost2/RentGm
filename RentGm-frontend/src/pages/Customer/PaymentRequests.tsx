@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { CalendarDays, CheckCircle2, Receipt, ShieldCheck, UserRound } from 'lucide-react';
 import { useDemoSession } from '../../data/demoSession';
 import {
   fetchPaymentRequests,
@@ -97,15 +98,21 @@ const PaymentRequests = () => {
       </header>
 
       <p className="payment-safety-note">
-        Only pay an amount and purpose you have agreed with the provider. RentGM will confirm payment
-        after Modem Pay verifies it.
+        <ShieldCheck size={20} aria-hidden="true" />
+        <span>
+          Only pay an amount and purpose you have agreed with the {isProvider ? 'renter' : 'provider'}. RentGM will confirm payment
+          after Modem Pay verifies it.
+        </span>
       </p>
 
       {error && <p className="payment-error" role="alert">{error}</p>}
       {isLoading ? (
-        <p role="status">Loading payment requests...</p>
+        <div className="payment-request-list" role="status" aria-label="Loading payment requests">
+          {[0, 1].map((index) => <div key={index} className="payment-request-card payment-request-card--skeleton ui-skeleton" />)}
+        </div>
       ) : requests.length === 0 ? (
         <div className="payment-empty">
+          <span className="payment-empty__icon"><Receipt size={24} aria-hidden="true" /></span>
           <h2>No payment requests yet</h2>
           <p>
             {isProvider
@@ -116,44 +123,51 @@ const PaymentRequests = () => {
       ) : (
         <div className="payment-request-list">
           {requests.map((request) => (
-            <article className="payment-request-card" key={request.id}>
-              <div className="payment-request-card__top">
-                <div>
-                  <p className="payment-request-card__eyebrow">{request.property.title}</p>
-                  <h2>{request.purpose}</h2>
-                </div>
+            <article className={`payment-request-card payment-request-card--${request.status.toLowerCase()}`} key={request.id}>
+              <span className="payment-request-card__icon" aria-hidden="true">
+                {request.status === 'PAID' ? <CheckCircle2 size={22} /> : <Receipt size={22} />}
+              </span>
+
+              <div className="payment-request-card__info">
+                <p className="payment-request-card__eyebrow">{request.property.title}</p>
+                <h2>{request.purpose}</h2>
+                <ul className="payment-request-card__meta">
+                  <li className="payment-request-card__people">
+                    <UserRound size={15} aria-hidden="true" />
+                    {isProvider ? `Renter: ${request.customer.fullName}` : `Provider: ${request.provider.fullName}`}
+                  </li>
+                  <li className="payment-request-card__date">
+                    <CalendarDays size={15} aria-hidden="true" />
+                    Requested {new Date(request.createdAt).toLocaleDateString('en-GM')}
+                    {request.paidAt ? ` · Paid ${new Date(request.paidAt).toLocaleDateString('en-GM')}` : ''}
+                  </li>
+                </ul>
+                {request.status === 'PAID' && request.transactionReference && (
+                  <p className="payment-request-card__receipt">
+                    Receipt reference: <strong>{request.transactionReference}</strong>
+                    {request.paymentMethod ? ` · ${request.paymentMethod}` : ''}
+                  </p>
+                )}
+              </div>
+
+              <div className="payment-request-card__side">
                 <span className={`payment-status payment-status--${request.status.toLowerCase()}`}>
                   {statusLabel(request.status)}
                 </span>
-              </div>
-              <p className="payment-request-card__amount">{formatGmd(request.amountGmd)}</p>
-              <p className="payment-request-card__people">
-                {isProvider ? `Renter: ${request.customer.fullName}` : `Provider: ${request.provider.fullName}`}
-              </p>
-              <p className="payment-request-card__date">
-                Requested {new Date(request.createdAt).toLocaleDateString('en-GM')}
-                {request.paidAt ? ` · Paid ${new Date(request.paidAt).toLocaleDateString('en-GM')}` : ''}
-              </p>
-              {request.status === 'PAID' && request.transactionReference && (
-                <p className="payment-request-card__receipt">
-                  Receipt reference: <strong>{request.transactionReference}</strong>
-                  {request.paymentMethod ? ` · ${request.paymentMethod}` : ''}
-                </p>
-              )}
-              {!isProvider && (
-                <button
-                  type="button"
-                  className="customer-primary-btn"
-                  onClick={() => void handlePay(request)}
-                  disabled={request.status === 'PAID' || loadingId === request.id}
-                >
-                  {request.status === 'PAID'
-                    ? 'Payment complete'
-                    : loadingId === request.id
+                <p className="payment-request-card__amount">{formatGmd(request.amountGmd)}</p>
+                {!isProvider && request.status !== 'PAID' && (
+                  <button
+                    type="button"
+                    className="ui-btn ui-btn--primary payment-pay-btn"
+                    onClick={() => void handlePay(request)}
+                    disabled={loadingId === request.id}
+                  >
+                    {loadingId === request.id
                       ? 'Opening checkout...'
                       : `Pay ${formatGmd(request.amountGmd)}`}
-                </button>
-              )}
+                  </button>
+                )}
+              </div>
             </article>
           ))}
         </div>

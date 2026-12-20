@@ -1,134 +1,106 @@
 .site-footer {
-  margin-top: auto;
-  padding: 56px 0 20px;
-  background: #102447;
-  color: #d7e2f2;
-  text-align: left;
+  background: var(--navy-900);
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 15px;
 }
 
 .site-footer-main {
   display: grid;
-  grid-template-columns: 1.4fr 0.8fr 1.2fr 1fr;
-  gap: 42px;
-  padding-bottom: 42px;
-}
-
-.site-footer-brand .rentgm-logo-name,
-.site-footer-brand .rentgm-logo-mark {
-  color: #fff;
-}
-
-.site-footer-brand .rentgm-logo-mark {
-  background: var(--primary);
+  grid-template-columns: 1.6fr 1fr 1fr 1.3fr;
+  gap: 48px;
+  padding: 72px 0 56px;
 }
 
 .site-footer-brand p {
-  max-width: 290px;
-  margin-top: 16px;
-  color: #b7c5d9;
-  font-size: 14px;
+  max-width: 340px;
+  margin-top: 18px;
   line-height: 1.7;
 }
 
-.site-footer h2 {
-  margin-bottom: 16px;
+.site-footer-whatsapp {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 22px;
+  padding: 10px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: var(--radius-pill);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  transition: background 0.2s var(--ease);
+}
+
+.site-footer-whatsapp:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.site-footer-whatsapp svg:first-child {
+  color: #4ade80;
+}
+
+.site-footer-col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.site-footer-col h2 {
+  margin-bottom: 6px;
   color: #fff;
   font-size: 15px;
   font-weight: 700;
   letter-spacing: 0;
 }
 
-.site-footer-nav,
-.site-footer-contact {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 10px;
-}
-
-.site-footer-nav a,
-.site-footer-contact a,
-.site-footer-contact p {
-  display: flex;
+.site-footer-col a,
+.site-footer-col p {
+  display: inline-flex;
   align-items: center;
-  gap: 9px;
-  color: #c1cde0;
-  font-size: 13px;
-  transition: color 0.2s ease;
+  gap: 10px;
+  color: rgba(255, 255, 255, 0.72);
+  transition: color 0.2s var(--ease);
 }
 
-.site-footer-nav a:hover,
-.site-footer-contact a:hover {
+.site-footer-col a:hover {
   color: #fff;
 }
 
-.site-footer-contact a,
-.site-footer-contact p {
-  overflow-wrap: anywhere;
-}
-
 .site-footer-contact svg {
-  flex: 0 0 auto;
-  color: #75a9ff;
-}
-
-.site-footer-contact:target {
-  scroll-margin-top: 24px;
+  flex-shrink: 0;
+  color: #8fb6ff;
 }
 
 .site-footer-contact:focus {
   outline: none;
 }
 
-.site-footer-social-list {
-  display: grid;
-  gap: 10px;
-}
-
-.site-footer-social-item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: #c1cde0;
-  font-size: 13px;
-}
-
-.site-footer-social-status {
-  margin-left: auto;
-  color: #91a4bf;
-  font-size: 11px;
-}
-
 .site-footer-bottom {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
-  gap: 16px;
-  padding-top: 18px;
-  border-top: 1px solid rgba(215, 226, 242, 0.18);
-  color: #a7b6cc;
-  font-size: 12px;
+  gap: 12px;
+  padding: 24px 0 32px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 14px;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 960px) {
   .site-footer-main {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 32px;
+    grid-template-columns: 1fr 1fr;
+    gap: 40px 32px;
+  }
+
+  .site-footer-brand {
+    grid-column: 1 / -1;
   }
 }
 
-@media (max-width: 560px) {
-  .site-footer {
-    padding-top: 42px;
-  }
-
+@media (max-width: 520px) {
   .site-footer-main {
     grid-template-columns: 1fr;
-    gap: 28px;
-    padding-bottom: 32px;
-  }
-
-  .site-footer-bottom {
-    flex-direction: column;
-    gap: 6px;
+    padding: 56px 0 40px;
   }
 }
