@@ -1,5 +1,6 @@
 import express from "express";
 import helmet from "helmet";
+import cors from "cors";
 import { pinoHttp } from "pino-http";
 import { errorHandler } from "./middleware/errorHandler.js";
 import { notFound } from "./middleware/notFound.js";
@@ -17,6 +18,13 @@ import { usersRoutes } from "./modules/users/users.routes.js";
 import { viewingsRoutes } from "./modules/viewings/viewings.routes.js";
 
 const app = express();
+
+app.use()
+
+app.use(cors({
+  origin: process.env.FRONTEND_URL,
+  credentials: true,
+}));
 
 app.use(helmet());
 app.use(pinoHttp());
