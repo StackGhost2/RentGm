@@ -19,7 +19,6 @@ import { viewingsRoutes } from "./modules/viewings/viewings.routes.js";
 
 const app = express();
 
-app.use()
 
 app.use(cors({
   origin: process.env.FRONTEND_URL,
