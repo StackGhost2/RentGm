@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Building2, CircleCheck, CircleX, Clock, Search, X } from 'lucide-react';
+import { formatAdminDate } from './adminFormat';
 import AdminLayout from '../../components/admin/AdminLayout';
 import {
   type AdminProperty,
@@ -144,19 +146,17 @@ const AdminProperties = () => {
 
         {/* Property summary cards and listing table are grouped into this content section. */}
         <section>
-          <div className="admin-page-heading">
+          <header className="admin-page-header">
             <div>
-              <h2>Property Listings</h2>
-              <p>
-                Review listings and manage the properties published on
-                RentGM.
-              </p>
+              <span className="ui-eyebrow">Moderation</span>
+              <h1>Property listings</h1>
+              <p>Review new listings and manage the properties published on RentGM.</p>
             </div>
-          </div>
+          </header>
 
           <div className="admin-property-stats">
             <div className="admin-property-stat">
-              <span className="admin-stat-icon">⌂</span>
+              <span className="admin-stat-icon blue"><Building2 size={22} aria-hidden="true" /></span>
               <div>
                 <p>Total Properties</p>
                 <strong>{counts.total}</strong>
@@ -164,7 +164,7 @@ const AdminProperties = () => {
             </div>
 
             <div className="admin-property-stat">
-              <span className="admin-stat-icon pending">◷</span>
+              <span className="admin-stat-icon orange"><Clock size={22} aria-hidden="true" /></span>
               <div>
                 <p>Pending Review</p>
                 <strong>{counts.pending}</strong>
@@ -172,7 +172,7 @@ const AdminProperties = () => {
             </div>
 
             <div className="admin-property-stat">
-              <span className="admin-stat-icon active">✓</span>
+              <span className="admin-stat-icon green"><CircleCheck size={22} aria-hidden="true" /></span>
               <div>
                 <p>Active Listings</p>
                 <strong>{counts.active}</strong>
@@ -180,7 +180,7 @@ const AdminProperties = () => {
             </div>
 
             <div className="admin-property-stat">
-              <span className="admin-stat-icon rejected">!</span>
+              <span className="admin-stat-icon red"><CircleX size={22} aria-hidden="true" /></span>
               <div>
                 <p>Rejected Listings</p>
                 <strong>{counts.rejected}</strong>
@@ -202,7 +202,7 @@ const AdminProperties = () => {
 
             <div className="admin-property-filters">
               <div className="admin-property-search">
-                <span>⌕</span>
+                <Search size={17} aria-hidden="true" />
                 <input
                   type="search"
                   placeholder="Search title, location or owner..."
@@ -253,7 +253,7 @@ const AdminProperties = () => {
                 </div>
               )}
               {actionError && <p className="admin-property-demo-note" role="alert">{actionError}</p>}
-              {isLoading && <p role="status">Loading property listings...</p>}
+              {isLoading && <p className="admin-loading" role="status">Loading property listings…</p>}
               <table className="admin-properties-table">
                 <thead>
                   <tr>
@@ -280,7 +280,7 @@ const AdminProperties = () => {
                             />
                           ) : (
                             <div className="admin-property-placeholder">
-                              {property.type === 'Studio' ? 'S' : '⌂'}
+                              <Building2 size={20} aria-hidden="true" />
                             </div>
                           )}
                           <div>
@@ -306,7 +306,7 @@ const AdminProperties = () => {
                         <span>/ month</span>
                       </td>
 
-                      <td>{property.submitted}</td>
+                      <td>{formatAdminDate(property.submitted)}</td>
 
                       <td>
                         <span
@@ -408,7 +408,7 @@ const AdminProperties = () => {
           </section>
 
           <p className="admin-property-demo-note">
-            Listings and moderation changes are stored in PostgreSQL. Approval publishes an active listing to customers.
+            Approving a listing publishes it to renters straight away. Rejected and deactivated listings are hidden from the public site.
           </p>
         </section>
 
@@ -439,7 +439,7 @@ const AdminProperties = () => {
                 aria-label="Close property details"
                 onClick={() => setSelectedProperty(null)}
               >
-                ×
+                <X size={20} aria-hidden="true" />
               </button>
             </div>
 
@@ -457,7 +457,7 @@ const AdminProperties = () => {
                 </div>
               ) : (
                 <div className="admin-property-modal-banner">
-                  <span aria-hidden="true">⌂</span>
+                  <Building2 size={28} aria-hidden="true" />
                   <span>No property photos available</span>
                 </div>
               )}
@@ -507,7 +507,7 @@ const AdminProperties = () => {
                   <br />
                   {selectedProperty.ownerEmail}
                 </p>
-                <p>Submitted: {selectedProperty.submitted}</p>
+                <p>Submitted: {formatAdminDate(selectedProperty.submitted)}</p>
               </div>
             </div>
 

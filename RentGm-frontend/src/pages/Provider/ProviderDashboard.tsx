@@ -1,4 +1,12 @@
 import { Link } from 'react-router-dom';
+import {
+  ArrowRight,
+  Building2,
+  CalendarClock,
+  CheckCircle2,
+  MessageCircle,
+  Plus,
+} from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { ProviderProperty } from '../../data/providerDatabase';
 import { useDemoSession } from '../../data/demoSession';
@@ -52,6 +60,8 @@ const ProviderDashboard = () => {
   const recentProperties = properties.slice(0, 3);
   const recentViewings = viewings.slice(0, 3);
   const name = session?.name || 'Provider';
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
 
   return (
       <main className="provider-main">
@@ -59,25 +69,13 @@ const ProviderDashboard = () => {
         {/* Header */}
         <header className="provider-header">
           <div>
-            <p className="provider-breadcrumb">Dashboard</p>
-            <h1>Good morning, {name.split(' ')[0]} 👋</h1>
+            <p className="ui-eyebrow">Landlord dashboard</p>
+            <h1>{greeting}, {name.split(' ')[0]}</h1>
             <p>
               Here's what's happening with your properties today.
             </p>
           </div>
 
-          <div className="provider-header-actions">
-            <div className="provider-header-user">
-              <div className="provider-avatar small">
-                {name.split(' ').map((part) => part[0]).join('').slice(0, 2)}
-              </div>
-
-              <div>
-                <strong>{name}</strong>
-                <span>Property Owner</span>
-              </div>
-            </div>
-          </div>
         </header>
         {propertiesError && <p className="provider-action-error" role="alert">{propertiesError}</p>}
         {actionError && <p className="provider-action-error" role="alert">{actionError}</p>}
@@ -86,7 +84,7 @@ const ProviderDashboard = () => {
         <section className="provider-stats">
 
           <div className="provider-stat-card">
-            <div className="provider-stat-icon">⌂</div>
+            <div className="provider-stat-icon"><Building2 size={22} aria-hidden="true" /></div>
 
             <div>
               <span>Total Properties</span>
@@ -96,7 +94,7 @@ const ProviderDashboard = () => {
           </div>
 
           <div className="provider-stat-card">
-            <div className="provider-stat-icon">✓</div>
+            <div className="provider-stat-icon success"><CheckCircle2 size={22} aria-hidden="true" /></div>
 
             <div>
               <span>Active Listings</span>
@@ -106,7 +104,7 @@ const ProviderDashboard = () => {
           </div>
 
           <div className="provider-stat-card">
-            <div className="provider-stat-icon">◷</div>
+            <div className="provider-stat-icon warning"><CalendarClock size={22} aria-hidden="true" /></div>
 
             <div>
               <span>Pending Viewings</span>
@@ -116,7 +114,7 @@ const ProviderDashboard = () => {
           </div>
 
           <div className="provider-stat-card">
-            <div className="provider-stat-icon">✉</div>
+            <div className="provider-stat-icon"><MessageCircle size={22} aria-hidden="true" /></div>
 
             <div>
               <span>Unread Messages</span>
@@ -143,42 +141,42 @@ const ProviderDashboard = () => {
               to="/provider/properties/add"
               className="provider-action-card"
             >
-              <div className="provider-action-icon">＋</div>
+              <div className="provider-action-icon"><Plus size={22} aria-hidden="true" /></div>
 
               <div>
                 <h3>Add Property</h3>
                 <p>Create a new rental listing</p>
               </div>
 
-              <span>→</span>
+              <ArrowRight size={18} aria-hidden="true" />
             </Link>
 
             <Link
               to="/provider/viewings"
               className="provider-action-card"
             >
-              <div className="provider-action-icon">◷</div>
+              <div className="provider-action-icon"><CalendarClock size={22} aria-hidden="true" /></div>
 
               <div>
                 <h3>View Requests</h3>
                 <p>Manage viewing appointments</p>
               </div>
 
-              <span>→</span>
+              <ArrowRight size={18} aria-hidden="true" />
             </Link>
 
             <Link
               to="/provider/messages"
               className="provider-action-card"
             >
-              <div className="provider-action-icon">✉</div>
+              <div className="provider-action-icon"><MessageCircle size={22} aria-hidden="true" /></div>
 
               <div>
                 <h3>Messages</h3>
                 <p>Reply to property seekers</p>
               </div>
 
-              <span>→</span>
+              <ArrowRight size={18} aria-hidden="true" />
             </Link>
 
           </div>
@@ -194,7 +192,7 @@ const ProviderDashboard = () => {
             </div>
 
             <Link to="/provider/properties">
-              View All →
+              View all <ArrowRight size={16} aria-hidden="true" />
             </Link>
           </div>
 
@@ -208,7 +206,7 @@ const ProviderDashboard = () => {
               <span>Action</span>
             </div>
 
-            {isLoadingProperties && <p role="status">Loading your properties...</p>}
+            {isLoadingProperties && <p className="provider-table-note" role="status">Loading your properties...</p>}
             {recentProperties.map((property) => (
               <div
                 className="provider-property-row"
@@ -230,7 +228,7 @@ const ProviderDashboard = () => {
 
                 <span>{property.location}</span>
 
-                <strong>D{property.price.toLocaleString()}</strong>
+                <strong>D{property.price.toLocaleString('en-GM')}<small> /mo</small></strong>
 
                 <span
                   className={`provider-status ${property.status.toLowerCase()}`}
@@ -248,7 +246,7 @@ const ProviderDashboard = () => {
             ))}
 
             {recentProperties.length === 0 && !isLoadingProperties && (
-              <p>{propertiesError ? 'Your properties could not be loaded.' : 'You have not added a property yet.'}</p>
+              <p className="provider-table-note">{propertiesError ? 'Your properties could not be loaded.' : 'You have not added a property yet.'}</p>
             )}
 
           </div>
@@ -264,7 +262,7 @@ const ProviderDashboard = () => {
             </div>
 
             <Link to="/provider/viewings">
-              View All →
+              View all <ArrowRight size={16} aria-hidden="true" />
             </Link>
           </div>
 
@@ -320,15 +318,15 @@ const ProviderDashboard = () => {
                 )}
 
                 {request.status === 'Confirmed' && (
-                  <button className="provider-details-btn">
+                  <Link to="/provider/viewings" className="provider-details-btn">
                     Details
-                  </button>
+                  </Link>
                 )}
 
               </div>
             ))}
 
-            {recentViewings.length === 0 && <p>No viewing requests yet.</p>}
+            {recentViewings.length === 0 && <p className="provider-table-note">No viewing requests yet.</p>}
 
           </div>
         </section>

@@ -1,3 +1,7 @@
+import {
+  CalendarClock,
+  X,
+} from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { updateViewingRequest, useViewings } from '../../data/viewings';
@@ -260,7 +264,7 @@ const ProviderViewings = () => {
 
           {filteredRequests.length === 0 && (
             <div className="provider-empty-state">
-              <div>◷</div>
+              <div><CalendarClock size={32} aria-hidden="true" /></div>
 
               <h3>No viewing requests</h3>
 
@@ -288,12 +292,14 @@ const ProviderViewings = () => {
           >
 
             <button
+              type="button"
               className="provider-modal-close"
+              aria-label="Close details"
               onClick={() =>
                 setSelectedRequestId(null)
               }
             >
-              ×
+              <X size={20} aria-hidden="true" />
             </button>
 
             <div className="provider-modal-header">

@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { CalendarDays, Clock3, History, MapPin, Search } from 'lucide-react';
 import { useState } from 'react';
 import { updateViewingRequest, useViewings } from '../../data/viewings';
 import type { ViewingStatus } from '../../services/viewingsApi';
@@ -27,7 +28,12 @@ const ViewingRequests = () => {
     }
   };
 
-  const getStatusClass = (status: string) => `status-${status.toLowerCase()}`;
+  const getStatusClass = (status: string) =>
+    status === 'Confirmed' || status === 'Completed'
+      ? 'customer-pill--success'
+      : status === 'Pending'
+        ? 'customer-pill--warning'
+        : 'customer-pill--danger';
   const renderRequest = (request: (typeof viewings)[number], past: boolean) => {
     const preferredAt = new Date(request.preferredAt);
     return (
@@ -41,25 +47,25 @@ const ViewingRequests = () => {
           <div className="viewing-card-top">
             <div>
               <h3>{request.property}</h3>
-              <p className="viewing-location"><span>⌖</span>{request.location}</p>
+              <p className="viewing-location"><MapPin size={15} aria-hidden="true" />{request.location}</p>
             </div>
-            <span className={`viewing-status ${getStatusClass(request.status)}`}>{request.status}</span>
+            <span className={`customer-pill ${getStatusClass(request.status)}`}>{request.status}</span>
           </div>
-          <div className="viewing-details">
-            <div><span className="viewing-detail-label">Date</span><strong>{preferredAt.toLocaleDateString('en-GM', { dateStyle: 'full' })}</strong></div>
-            <div><span className="viewing-detail-label">Time</span><strong>{preferredAt.toLocaleTimeString('en-GM', { hour: 'numeric', minute: '2-digit' })}</strong></div>
+          <div className="viewing-when">
+            <div><CalendarDays size={16} aria-hidden="true" /><span className="sr-only">Date: </span>{preferredAt.toLocaleDateString('en-GM', { dateStyle: 'full' })}</div>
+            <div><Clock3 size={16} aria-hidden="true" /><span className="sr-only">Time: </span>{preferredAt.toLocaleTimeString('en-GM', { hour: 'numeric', minute: '2-digit' })}</div>
           </div>
-          {request.message && <p>{request.message}</p>}
+          {request.message && <p className="viewing-message">“{request.message}”</p>}
           <div className="viewing-actions">
-            <Link to={`/customer/properties/${request.propertyId}`} className="viewing-secondary-btn">View Property</Link>
+            <Link to={`/customer/properties/${request.propertyId}`} className="ui-btn ui-btn--ghost">View property</Link>
             {!past && (
               <button
                 type="button"
-                className="viewing-danger-btn"
+                className="ui-btn viewing-danger-btn"
                 disabled={isUpdating === request.id}
                 onClick={() => void updateStatus(request.id, 'Cancelled')}
               >
-                {request.status === 'Pending' ? 'Cancel Request' : 'Cancel Viewing'}
+                {request.status === 'Pending' ? 'Cancel request' : 'Cancel viewing'}
               </button>
             )}
           </div>
@@ -72,40 +78,40 @@ const ViewingRequests = () => {
     <div className="customer-page">
       <div className="customer-page-header">
         <div>
-          <h1>Viewing Requests</h1>
-          <p>Manage your property viewing appointments and requests.</p>
+          <h1>Viewing requests</h1>
+          <p>Track your upcoming property visits and past requests.</p>
         </div>
-        <Link to="/customer/properties" className="customer-primary-btn">Find a Property</Link>
+        <Link to="/customer/properties" className="ui-btn ui-btn--primary"><Search size={17} aria-hidden="true" />Find a property</Link>
       </div>
       {actionError && <p role="alert" className="customer-action-error">{actionError}</p>}
 
       <section className="viewing-section">
         <div className="viewing-section-header">
-          <div><h2>Upcoming Viewings</h2><p>Your scheduled and pending viewing appointments.</p></div>
+          <div><h2>Upcoming</h2><p>Confirmed visits and requests awaiting the owner's reply.</p></div>
           <span className="viewing-section-count">{upcomingRequests.length}</span>
         </div>
         {upcomingRequests.length ? (
           <div className="viewing-list">{upcomingRequests.map((request) => renderRequest(request, false))}</div>
         ) : (
-          <div className="empty-state">
-            <div className="empty-state-icon">◷</div>
+          <div className="customer-empty">
+            <span className="customer-empty-icon"><CalendarDays size={24} aria-hidden="true" /></span>
             <h2>No upcoming viewings</h2>
-            <p>You don't have any scheduled property viewings.</p>
-            <Link to="/customer/properties" className="customer-primary-btn">Browse Properties</Link>
+            <p>Request a viewing from any listing and it will show up here.</p>
+            <Link to="/customer/properties" className="ui-btn ui-btn--primary">Browse rentals</Link>
           </div>
         )}
       </section>
 
       <section className="viewing-section">
         <div className="viewing-section-header">
-          <div><h2>Viewing History</h2><p>Your completed, rejected, and cancelled requests.</p></div>
+          <div><h2>History</h2><p>Completed, declined and cancelled requests.</p></div>
           <span className="viewing-section-count">{pastRequests.length}</span>
         </div>
         {pastRequests.length ? (
           <div className="viewing-list">{pastRequests.map((request) => renderRequest(request, true))}</div>
         ) : (
-          <div className="empty-state">
-            <div className="empty-state-icon">◷</div>
+          <div className="customer-empty customer-empty--compact">
+            <span className="customer-empty-icon"><History size={22} aria-hidden="true" /></span>
             <h2>No viewing history</h2>
             <p>Your previous viewing requests will appear here.</p>
           </div>

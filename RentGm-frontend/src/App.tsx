@@ -1,4 +1,3 @@
-import "./App.css";
 import { useEffect, useState } from "react";
 import { BrowserRouter, useLocation } from "react-router-dom";
 import Navbar from "./components/layout/Navbar";
@@ -10,7 +9,7 @@ const AppContent = () => {
   const [apiError, setApiError] = useState('');
   const isPortalPage =
     /^\/(customer|admin|provider|dashboard)(\/|$)/.test(pathname) ||
-    /^\/(login|register)(\/|$)/.test(pathname);
+    /^\/(login|register|forgot-password|reset-password|verify-email)(\/|$)/.test(pathname);
 
   useEffect(() => {
     const handleApiError = (event: Event) => {
@@ -25,7 +24,7 @@ const AppContent = () => {
   return (
     <>
       {apiError && (
-        <p role="alert" style={{ position: 'fixed', zIndex: 1000, bottom: 16, left: 16, maxWidth: 480, padding: 16, background: '#fff', color: '#9b1c1c', border: '1px solid #9b1c1c', borderRadius: 8 }}>
+        <p role="alert" className="app-api-error">
           {apiError} Some account data may be unavailable. Check your connection and try again.
         </p>
       )}

@@ -1,3 +1,4 @@
+import "./styles/global.css";
 import React from "react";
 import ReactDOM from "react-dom/client";
 
@@ -7,7 +8,6 @@ import {
   getDemoSessionSnapshot,
   initializeDemoSession,
 } from "./data/demoSession";
-import "./styles/global.css";
 
 const root = ReactDOM.createRoot(document.getElementById("root")!);
 

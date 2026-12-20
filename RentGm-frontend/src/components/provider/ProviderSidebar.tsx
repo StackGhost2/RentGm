@@ -3,7 +3,9 @@ import {
   CalendarDays,
   CreditCard,
   Home,
+  LogOut,
   MessageCircle,
+  Search,
   Plus,
   UserRound,
 } from 'lucide-react';
@@ -15,8 +17,7 @@ import { useViewings } from '../../data/viewings';
 const providerLinks = [
   { label: 'Dashboard', path: '/provider/dashboard', icon: Home, end: true },
   { label: 'My Properties', path: '/provider/properties', icon: Building2, end: true },
-  { label: 'Add Property', path: '/provider/properties/add', icon: Plus, end: true },
-  { label: 'Viewing Requests', path: '/provider/viewings', icon: CalendarDays, end: true },
+  { label: 'Viewings', path: '/provider/viewings', icon: CalendarDays, end: true },
   { label: 'Payments', path: '/provider/payments', icon: CreditCard, end: true },
   { label: 'Messages', path: '/provider/messages', icon: MessageCircle, end: true },
   { label: 'Profile', path: '/provider/profile', icon: UserRound, end: true },
@@ -33,6 +34,11 @@ function ProviderSidebar() {
 
   return (
     <aside className="provider-sidebar" id="provider-sidebar">
+      <Link to="/provider/properties/add" className="ui-btn ui-btn--primary provider-sidebar-cta">
+        <Plus size={18} aria-hidden="true" />
+        Add property
+      </Link>
+      <p className="provider-sidebar-label">Manage</p>
       <nav className="provider-sidebar-nav" aria-label="Provider navigation">
         {providerLinks.map((item) => (
           <NavLink
@@ -59,11 +65,11 @@ function ProviderSidebar() {
 
       <div className="provider-sidebar-bottom">
         <Link to="/properties" className="provider-browse-link">
-          <Building2 size={17} aria-hidden="true" />
-          Browse Properties
+          <Search size={17} aria-hidden="true" />
+          Browse public listings
         </Link>
         <Link to="/provider/profile" className="provider-profile provider-profile-link">
-          <div className="provider-avatar">{initials}</div>
+          <div className="provider-avatar">{initials.toUpperCase()}</div>
           <div>
             <h3>{name}</h3>
             <span>Property Owner</span>
@@ -73,7 +79,8 @@ function ProviderSidebar() {
           clearDemoSession();
           window.location.assign('/login');
         }}>
-          ↪ &nbsp; Log Out
+          <LogOut size={17} aria-hidden="true" />
+          Log out
         </button>
       </div>
     </aside>

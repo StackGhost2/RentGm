@@ -1,26 +1,31 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import {
+  AlertTriangle,
   ArrowLeft,
   Bath,
   BedDouble,
+  Building2,
   CalendarDays,
+  Car,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Flag,
+  Grid2x2,
   Heart,
   Home,
+  Lock,
   MapPin,
   MessageCircle,
-  Phone,
   Ruler,
   Share2,
   ShieldCheck,
+  Sofa,
   Wifi,
   Wind,
-  Car,
-  Lock,
-  Zap,
-  Building2,
   X,
+  Zap,
 } from "lucide-react";
 import { useDemoSession } from "../../data/demoSession";
 import { reloadConversations } from "../../data/conversations";
@@ -70,11 +75,15 @@ const PropertyDetails = ({ providerView = false }: { providerView?: boolean }) =
     ? currentPropertyResult?.error ?? ""
     : "Property ID is missing.";
 
+  const photoCount = providerProperty?.images.length ?? 0;
+
   useEffect(() => {
     if (lightboxImageIndex === null) return;
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") setLightboxImageIndex(null);
+      if (event.key === "ArrowRight") setLightboxImageIndex((index) => (index === null ? index : (index + 1) % photoCount));
+      if (event.key === "ArrowLeft") setLightboxImageIndex((index) => (index === null ? index : (index - 1 + photoCount) % photoCount));
     };
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -84,7 +93,7 @@ const PropertyDetails = ({ providerView = false }: { providerView?: boolean }) =
       document.body.style.overflow = previousOverflow;
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [lightboxImageIndex]);
+  }, [lightboxImageIndex, photoCount]);
 
   useEffect(() => {
     // Ignore a response if the user navigates to another property before it finishes.
@@ -124,35 +133,34 @@ const PropertyDetails = ({ providerView = false }: { providerView?: boolean }) =
   if (isLoadingProperty) {
     return (
       <main className="property-details-page">
-        <div className="container">
-          <p role="status">Loading property...</p>
+        <div className="container" role="status" aria-label="Loading property">
+          <div className="details-skeleton">
+            <span className="ui-skeleton details-skeleton-gallery" />
+            <span className="ui-skeleton" style={{ width: "45%", height: 34 }} />
+            <span className="ui-skeleton" style={{ width: "25%", height: 18 }} />
+          </div>
         </div>
       </main>
     );
   }
 
-  if (propertyLoadError) {
+  if (propertyLoadError || !providerProperty) {
     return (
       <main className="property-details-page">
         <div className="container">
-          <h1>Could not load property</h1>
-          <p role="alert">{propertyLoadError}</p>
-          <button type="button" onClick={() => setReloadCount((count) => count + 1)}>
-            Try again
-          </button>
-          <Link to={basePath}>Back to properties</Link>
-        </div>
-      </main>
-    );
-  }
-
-  if (!providerProperty) {
-    return (
-      <main className="property-details-page">
-        <div className="container">
-          <h1>Property unavailable</h1>
-          <p>This listing may have been removed or is no longer available.</p>
-          <Link to={basePath}>Back to properties</Link>
+          <div className="details-state" role={propertyLoadError ? "alert" : undefined}>
+            <Home size={30} aria-hidden="true" />
+            <h1>{propertyLoadError ? "Could not load property" : "Property unavailable"}</h1>
+            <p>{propertyLoadError || "This listing may have been removed or is no longer available."}</p>
+            <div className="details-state-actions">
+              {propertyLoadError && (
+                <button type="button" className="ui-btn ui-btn--primary" onClick={() => setReloadCount((count) => count + 1)}>
+                  Try again
+                </button>
+              )}
+              <Link to={basePath} className="ui-btn ui-btn--ghost">Back to properties</Link>
+            </div>
+          </div>
         </div>
       </main>
     );
@@ -238,72 +246,75 @@ const PropertyDetails = ({ providerView = false }: { providerView?: boolean }) =
     }
   };
 
+  const amenityIcon = (name: string) =>
+    name === "WiFi" || name === "Internet" ? Wifi
+      : name === "Air Conditioning" ? Wind
+        : name === "Parking" ? Car
+          : name.includes("Security") ? Lock
+            : name === "Electricity" || name === "Generator" ? Zap
+              : name === "Balcony" || name === "Garden" ? Building2
+                : CheckCircle2;
+  const images = providerProperty.images;
+  const sidePhotos = images.slice(1, 5);
+  const showLightboxStep = (step: number) =>
+    setLightboxImageIndex((index) => (index === null ? index : (index + step + images.length) % images.length));
+
   return (
     <main className="property-details-page">
       <div className="container">
-        {/* The detail page is split into a gallery, main information, and a sidebar CTA. */}
-
-        {/* Top actions */}
-
         <div className="details-topbar">
           <button className="back-button" type="button" onClick={() => navigate(-1)}>
-            <ArrowLeft size={16} />
+            <ArrowLeft size={18} aria-hidden="true" />
             Back to listings
           </button>
 
           <div className="details-actions">
             <button type="button" onClick={handleShare}>
-              <Share2 size={16} />
+              <Share2 size={17} aria-hidden="true" />
               Share
             </button>
-
             {!isProviderPortal && (
-              <button type="button" onClick={() => void toggleSaved()} aria-pressed={isSaved}>
-                <Heart size={16} />
-                Save
+              <button type="button" onClick={() => void toggleSaved()} aria-pressed={isSaved} className={isSaved ? "is-saved" : ""}>
+                <Heart size={17} fill={isSaved ? "currentColor" : "none"} aria-hidden="true" />
+                {isSaved ? "Saved" : "Save"}
               </button>
             )}
           </div>
         </div>
 
         {/* Gallery */}
-
-        <section className="property-gallery">
-          <div className="gallery-main">
-            {providerProperty.images[0] && (
-              <button
-                type="button"
-                className="gallery-image-button"
-                aria-label={`View larger photo of ${providerProperty.title}`}
-                onClick={() => setLightboxImageIndex(0)}
-              >
-                <img src={providerProperty.images[0]} alt={providerProperty.title} />
-              </button>
-            )}
-
-            <span className="gallery-favorite">
-              <Heart size={17} />
-            </span>
-          </div>
-
-          <div className="gallery-side">
-            {providerProperty.images.slice(1).map((image, index) => (
-              <div className="gallery-small" key={image}>
-                <button
-                  type="button"
-                  className="gallery-image-button"
-                  aria-label={`View larger photo ${index + 2} of ${providerProperty.title}`}
-                  onClick={() => setLightboxImageIndex(index + 1)}
-                >
-                  <img src={image} alt={`${providerProperty.title} ${index + 2}`} />
-                </button>
-
-                {index === 2 && <span className="more-images">+5 more</span>}
-              </div>
-            ))}
-          </div>
+        <section className={`property-gallery property-gallery--${Math.min(images.length, 5)}`} aria-label="Photos">
+          {images.length === 0 && <div className="gallery-empty">No photos yet</div>}
+          {images[0] && (
+            <button
+              type="button"
+              className="gallery-tile gallery-tile--main"
+              aria-label={`View larger photo of ${providerProperty.title}`}
+              onClick={() => setLightboxImageIndex(0)}
+            >
+              <img src={images[0]} alt={providerProperty.title} />
+            </button>
+          )}
+          {sidePhotos.map((image, index) => (
+            <button
+              type="button"
+              className="gallery-tile"
+              key={image}
+              aria-label={`View larger photo ${index + 2} of ${providerProperty.title}`}
+              onClick={() => setLightboxImageIndex(index + 1)}
+            >
+              <img src={image} alt="" />
+            </button>
+          ))}
+          {images.length > 1 && (
+            <button type="button" className="gallery-all" onClick={() => setLightboxImageIndex(0)}>
+              <Grid2x2 size={16} aria-hidden="true" />
+              Show all {images.length} photos
+            </button>
+          )}
         </section>
-        {lightboxImageIndex !== null && providerProperty.images[lightboxImageIndex] && (
+
+        {lightboxImageIndex !== null && images[lightboxImageIndex] && (
           <div
             className="property-image-lightbox"
             role="dialog"
@@ -314,122 +325,122 @@ const PropertyDetails = ({ providerView = false }: { providerView?: boolean }) =
             <button
               type="button"
               className="property-image-lightbox-close"
-              aria-label="Close enlarged image"
+              aria-label="Close photos"
               onClick={() => setLightboxImageIndex(null)}
             >
               <X size={24} />
             </button>
+            {images.length > 1 && (
+              <>
+                <button type="button" className="lightbox-nav lightbox-nav--prev" aria-label="Previous photo" onClick={(event) => { event.stopPropagation(); showLightboxStep(-1); }}>
+                  <ChevronLeft size={26} />
+                </button>
+                <button type="button" className="lightbox-nav lightbox-nav--next" aria-label="Next photo" onClick={(event) => { event.stopPropagation(); showLightboxStep(1); }}>
+                  <ChevronRight size={26} />
+                </button>
+              </>
+            )}
             <img
-              src={providerProperty.images[lightboxImageIndex]}
+              src={images[lightboxImageIndex]}
               alt={`${providerProperty.title} photo ${lightboxImageIndex + 1}`}
               onClick={(event) => event.stopPropagation()}
             />
             <span className="property-image-lightbox-count">
-              {lightboxImageIndex + 1} / {providerProperty.images.length}
+              {lightboxImageIndex + 1} / {images.length}
             </span>
           </div>
         )}
 
-        {/* Main information */}
-
         <section className="details-layout">
-          {/* Left */}
-
           <div className="details-main">
-            <div className="details-title-row">
-              <div>
-                <div className="verified-property">
-                  <CheckCircle2 size={14} />
-                  Verified
+            <header className="details-header">
+              <div className="details-badges">
+                <span className="details-type">{providerProperty.type}</span>
+                {providerProperty.status === "Active" && (
+                  <span className="details-reviewed">
+                    <ShieldCheck size={14} aria-hidden="true" />
+                    Reviewed by RentGM
+                  </span>
+                )}
+              </div>
+              <h1>{providerProperty.title}</h1>
+              <p className="details-location">
+                <MapPin size={17} aria-hidden="true" />
+                {providerProperty.address && providerProperty.address !== providerProperty.location
+                  ? `${providerProperty.address}, ${providerProperty.location}`
+                  : providerProperty.location}
+              </p>
+            </header>
+
+            <ul className="property-facts">
+              {providerProperty.bedrooms > 0 && (
+                <li>
+                  <BedDouble size={22} aria-hidden="true" />
+                  <span><strong>{providerProperty.bedrooms}</strong> {providerProperty.bedrooms === 1 ? "Bedroom" : "Bedrooms"}</span>
+                </li>
+              )}
+              <li>
+                <Bath size={22} aria-hidden="true" />
+                <span><strong>{providerProperty.bathrooms}</strong> {providerProperty.bathrooms === 1 ? "Bathroom" : "Bathrooms"}</span>
+              </li>
+              {providerProperty.area > 0 && (
+                <li>
+                  <Ruler size={22} aria-hidden="true" />
+                  <span><strong>{providerProperty.area} m²</strong> Floor area</span>
+                </li>
+              )}
+              {providerProperty.furnished && (
+                <li>
+                  <Sofa size={22} aria-hidden="true" />
+                  <span><strong>{providerProperty.furnished}</strong> Furnishing</span>
+                </li>
+              )}
+            </ul>
+
+            <div className="details-section">
+              <h2>About this property</h2>
+              <p className="details-description">{providerProperty.description}</p>
+            </div>
+
+            {providerProperty.amenities.length > 0 && (
+              <div className="details-section">
+                <h2>What this place offers</h2>
+                <ul className="amenities-grid">
+                  {providerProperty.amenities.map((name) => {
+                    const Icon = amenityIcon(name);
+                    return (
+                      <li className="amenity" key={name}>
+                        <Icon size={20} aria-hidden="true" />
+                        <span>{name}</span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            )}
+
+            <div className="details-section">
+              <h2>Location</h2>
+              <div className="details-location-card">
+                <span className="details-location-pin"><MapPin size={22} aria-hidden="true" /></span>
+                <div>
+                  <strong>{providerProperty.location}</strong>
+                  {providerProperty.address && <p>{providerProperty.address}</p>}
+                  <p className="details-muted">The exact address is shared by the owner once your viewing is confirmed.</p>
                 </div>
-
-                <h1>{providerProperty.title}</h1>
-
-                <p className="details-location">
-                  <MapPin size={16} />
-                  {providerProperty.location}
-                </p>
               </div>
             </div>
 
-            {/* Price */}
-
-            <div className="property-price-large">
-              {price}
-              <span>/ month</span>
-            </div>
-
-            {/* Property facts */}
-
-            <div className="property-facts">
-              <div>
-                <BedDouble size={19} />
-                <span>
-                  <strong>{providerProperty.bedrooms}</strong>
-                  Bedrooms
-                </span>
+            {!isProviderPortal && (
+              <div className="details-safety">
+                <AlertTriangle size={20} aria-hidden="true" />
+                <div>
+                  <strong>Stay safe when renting</strong>
+                  <p>Always view a property in person before paying, and never send money outside RentGM to someone you haven't met.</p>
+                </div>
               </div>
-
-              <div>
-                <Bath size={19} />
-                <span>
-                  <strong>{providerProperty.bathrooms}</strong>
-                  Bathrooms
-                </span>
-              </div>
-
-              <div>
-                <Ruler size={19} />
-                <span>
-                  <strong>{providerProperty.area} m²</strong>
-                  Area
-                </span>
-              </div>
-
-              <div>
-                <Home size={19} />
-                <span>
-                  <strong>{providerProperty.type}</strong>
-                  Property
-                </span>
-              </div>
-            </div>
-
-            {/* Description */}
-
-            <div className="details-section">
-              <h2>Description</h2>
-
-              <p>{providerProperty.description}</p>
-            </div>
-
-            {/* Amenities */}
-
-            <div className="details-section">
-              <h2>Amenities</h2>
-
-              <div className="amenities-grid">
-                {providerProperty.amenities.map((name) => {
-                  const Icon = name === "WiFi" || name === "Internet" ? Wifi
-                    : name === "Air Conditioning" ? Wind
-                      : name === "Parking" ? Car
-                        : name === "Security" ? Lock
-                          : name === "Electricity" ? Zap
-                            : name === "Balcony" || name === "Garden" ? Building2
-                              : Home;
-
-                  return (
-                    <div className="amenity" key={name}>
-                      <Icon size={17} />
-                      <span>{name}</span>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
+            )}
           </div>
-
-          {/* Right sidebar */}
 
           <aside className="property-sidebar">
             <div className="sidebar-card">
@@ -442,123 +453,132 @@ const PropertyDetails = ({ providerView = false }: { providerView?: boolean }) =
                 {price}
                 <span>/ month</span>
               </div>
+              <p className="sidebar-sub">{providerProperty.type} · {providerProperty.location}</p>
 
               {isProviderPortal ? (
                 <Link
-                  className="request-viewing-button provider-preview-edit"
+                  className="ui-btn ui-btn--primary ui-btn--lg sidebar-cta"
                   to={`/provider/properties/${providerProperty.id}/edit`}
                 >
-                  Edit Listing
+                  Edit listing
                 </Link>
               ) : (
                 <>
-                  <button className="request-viewing-button" type="button" onClick={() => {
-                    if (requireCustomer()) setIsViewingFormOpen((open) => !open);
-                  }}>
-                    <CalendarDays size={17} />
-                    Request Viewing
-                  </button>
+                  {isViewingFormOpen ? (
+                    <form className="property-viewing-form" onSubmit={submitViewingRequest}>
+                      <div className="viewing-form-head">
+                        <h2>Request a viewing</h2>
+                        <button type="button" onClick={() => setIsViewingFormOpen(false)} aria-label="Cancel viewing request">
+                          <X size={18} />
+                        </button>
+                      </div>
+                      <div className="viewing-form-row">
+                        <label>
+                          <span>Date</span>
+                          <input id="viewing-date" type="date" required value={viewingDate} onChange={(event) => setViewingDate(event.target.value)} />
+                        </label>
+                        <label>
+                          <span>Time</span>
+                          <input id="viewing-time" type="time" required value={viewingTime} onChange={(event) => setViewingTime(event.target.value)} />
+                        </label>
+                      </div>
+                      <label>
+                        <span>Message (optional)</span>
+                        <textarea id="viewing-message" rows={3} placeholder="Introduce yourself and share any questions" value={viewingMessage} onChange={(event) => setViewingMessage(event.target.value)} />
+                      </label>
+                      <button type="submit" className="ui-btn ui-btn--primary ui-btn--lg sidebar-cta">Send request</button>
+                    </form>
+                  ) : (
+                    <button className="ui-btn ui-btn--primary ui-btn--lg sidebar-cta" type="button" onClick={() => {
+                      if (requireCustomer()) setIsViewingFormOpen(true);
+                    }}>
+                      <CalendarDays size={19} aria-hidden="true" />
+                      Request a viewing
+                    </button>
+                  )}
 
-                  <button className="contact-button" type="button" onClick={contactProvider}>
-                    <MessageCircle size={17} />
-                    Contact Owner/Agent
+                  <button className="ui-btn ui-btn--ghost ui-btn--lg sidebar-cta" type="button" onClick={contactProvider}>
+                    <MessageCircle size={19} aria-hidden="true" />
+                    Message the owner
                   </button>
+                  <p className="sidebar-note">Enquiring is free and doesn&apos;t commit you to anything.</p>
                 </>
               )}
 
-              <div className="provider">
-                <div className="provider-avatar">SJ</div>
-
-                <div className="provider-info">
-                  <h3>{providerProperty.status === "Active" ? "RentGM Provider" : "Provider"}</h3>
-
-                  <p>Property Agent</p>
-
-                  <span>
-                    <CheckCircle2 size={12} />
-                    Verified
-                  </span>
-                </div>
-              </div>
-
-              {!isProviderPortal && (
-                <div className="provider-actions">
-                  <button type="button">
-                    <Phone size={15} />
-                    Call
-                  </button>
-
-                  <button type="button" onClick={contactProvider}>
-                    <MessageCircle size={15} />
-                    Message
-                  </button>
-                </div>
+              {(feedback || error) && (
+                <p className={error ? "property-action-error" : "property-action-success"} role={error ? "alert" : "status"}>
+                  {error || feedback}
+                </p>
               )}
 
               <div className="property-meta-info">
-                <div>
-                  <CalendarDays size={14} />
-                  Posted 2 days ago
-                </div>
-
-                <div>
-                  <ShieldCheck size={14} />
-                  Property ID: RGM-{String(providerProperty.id).padStart(5, "0")}
-                </div>
+                <span>Listing ID: RGM-{String(providerProperty.id).padStart(5, "0")}</span>
                 {session?.role === "customer" && (
                   <button
                     type="button"
                     className="property-report-button"
                     onClick={() => setIsReportFormOpen((open) => !open)}
+                    aria-expanded={isReportFormOpen}
                   >
-                    Report this listing
+                    <Flag size={14} aria-hidden="true" />
+                    Report listing
                   </button>
                 )}
               </div>
+
+              {isReportFormOpen && (
+                <form className="property-viewing-form property-report-form" onSubmit={(event) => void submitReport(event)}>
+                  <h2>Report this listing</h2>
+                  <label>
+                    <span>Reason</span>
+                    <select
+                      id="report-reason"
+                      value={reportReason}
+                      onChange={(event) => setReportReason(event.target.value as typeof reportReason)}
+                    >
+                      <option>Suspected scam</option>
+                      <option>Incorrect information</option>
+                      <option>Duplicate listing</option>
+                      <option>Inappropriate content</option>
+                      <option>Other</option>
+                    </select>
+                  </label>
+                  <label>
+                    <span>Describe the issue</span>
+                    <textarea
+                      id="report-description"
+                      rows={3}
+                      required
+                      minLength={10}
+                      maxLength={5000}
+                      value={reportDescription}
+                      onChange={(event) => setReportDescription(event.target.value)}
+                    />
+                  </label>
+                  <button type="submit" className="ui-btn ui-btn--ghost sidebar-cta">Submit report</button>
+                </form>
+              )}
             </div>
           </aside>
         </section>
-        {(feedback || error) && <p className={error ? "property-action-error" : "property-action-success"} role={error ? "alert" : "status"}>{error || feedback}</p>}
-        {isViewingFormOpen && (
-          <form className="property-viewing-form" onSubmit={submitViewingRequest}>
-            <h2>Request a viewing</h2>
-            <label htmlFor="viewing-date">Preferred date</label>
-            <input id="viewing-date" type="date" required value={viewingDate} onChange={(event) => setViewingDate(event.target.value)} />
-            <label htmlFor="viewing-time">Preferred time</label>
-            <input id="viewing-time" type="time" required value={viewingTime} onChange={(event) => setViewingTime(event.target.value)} />
-            <label htmlFor="viewing-message">Message</label>
-            <textarea id="viewing-message" value={viewingMessage} onChange={(event) => setViewingMessage(event.target.value)} />
-            <button type="submit" className="request-viewing-button">Send Request</button>
-          </form>
-        )}
-        {isReportFormOpen && (
-          <form className="property-viewing-form" onSubmit={(event) => void submitReport(event)}>
-            <h2>Report this listing</h2>
-            <label htmlFor="report-reason">Reason</label>
-            <select
-              id="report-reason"
-              value={reportReason}
-              onChange={(event) => setReportReason(event.target.value as typeof reportReason)}
-            >
-              <option>Suspected scam</option>
-              <option>Incorrect information</option>
-              <option>Duplicate listing</option>
-              <option>Inappropriate content</option>
-              <option>Other</option>
-            </select>
-            <label htmlFor="report-description">Describe the issue</label>
-            <textarea
-              id="report-description"
-              required
-              minLength={10}
-              maxLength={5000}
-              value={reportDescription}
-              onChange={(event) => setReportDescription(event.target.value)}
-            />
-            <button type="submit" className="request-viewing-button">Submit Report</button>
-          </form>
-        )}
       </div>
+
+      {!isProviderPortal && (
+        <div className="details-mobile-bar">
+          <div>
+            <strong>{price}</strong>
+            <span> / month</span>
+          </div>
+          <button type="button" className="ui-btn ui-btn--primary" onClick={() => {
+            if (requireCustomer()) {
+              setIsViewingFormOpen(true);
+              document.querySelector(".property-sidebar")?.scrollIntoView({ behavior: "smooth" });
+            }
+          }}>
+            Request viewing
+          </button>
+        </div>
+      )}
     </main>
   );
 };

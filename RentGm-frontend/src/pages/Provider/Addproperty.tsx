@@ -1,3 +1,9 @@
+import {
+  ArrowLeft,
+  Check,
+  ImagePlus,
+  X,
+} from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import type { ProviderProperty } from '../../data/providerDatabase';
@@ -179,19 +185,20 @@ const AddProperty = () => {
 
         <div>
           <p className="provider-breadcrumb">
-            Dashboard / My Properties / Add Property
+            Dashboard / My Properties / {existingProperty ? 'Edit' : 'Add'}
           </p>
 
           <h1>{existingProperty ? 'Edit Property' : 'Add New Property'}</h1>
 
-          <p>Add a rental property to your RentGM listings. New and resubmitted listings require admin approval.</p>
+          <p>{existingProperty ? 'Update your listing details.' : 'Add a rental property to your RentGM listings.'} New and resubmitted listings require admin approval.</p>
         </div>
 
         <Link
           to="/provider/properties"
           className="provider-secondary-btn"
         >
-          ← Back to Properties
+          <ArrowLeft size={17} aria-hidden="true" />
+          Back to properties
         </Link>
 
       </header>
@@ -556,7 +563,7 @@ const AddProperty = () => {
                 />
 
                 <span className="amenity-check">
-                  {amenities.includes(amenity) ? '✓' : ''}
+                  {amenities.includes(amenity) && <Check size={14} strokeWidth={3} aria-hidden="true" />}
                 </span>
 
                 <span>{amenity}</span>
@@ -595,7 +602,7 @@ const AddProperty = () => {
             />
 
             <div className="property-upload-icon">
-              ↑
+              <ImagePlus size={24} aria-hidden="true" />
             </div>
 
             <strong>
@@ -629,7 +636,7 @@ const AddProperty = () => {
                       setSaveError('');
                     }}
                   >
-                    ×
+                    <X size={15} aria-hidden="true" />
                   </button>
                 </div>
               ))}

@@ -1,5 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, CircleDollarSign } from 'lucide-react';
+import {
+  ArrowLeft,
+  CircleDollarSign,
+  Home,
+  MessageCircle,
+  Search,
+  SendHorizontal,
+} from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useDemoSession } from '../../data/demoSession';
 import { useConversations, reloadConversations } from '../../data/conversations';
@@ -216,7 +223,7 @@ const ProviderMessages = () => {
           </div>
 
           <div className="provider-message-search">
-            <span>⌕</span>
+            <Search size={17} aria-hidden="true" />
             <input
               type="search"
               placeholder="Search conversations..."
@@ -258,7 +265,7 @@ const ProviderMessages = () => {
             ))}
             {filteredConversations.length === 0 && (
               <div className="provider-no-conversations">
-                <span>⌕</span>
+                <MessageCircle size={28} aria-hidden="true" />
                 <p>No conversations found.</p>
               </div>
             )}
@@ -287,7 +294,7 @@ const ProviderMessages = () => {
                   </div>
                 </div>
                 <Link to={`/provider/properties/${selectedConversation.property.id}/view`} className="provider-chat-property">
-                  <span>⌂</span>
+                  <span><Home size={18} aria-hidden="true" /></span>
                   <div>
                     <small>Property</small>
                     <strong>{selectedConversation.property.title}</strong>
@@ -414,7 +421,7 @@ const ProviderMessages = () => {
                   onClick={() => void handleSendMessage()}
                   disabled={!messageInput.trim() || isSending}
                 >
-                  {isSending ? 'Sending...' : '➤'}
+                  {isSending ? '…' : <SendHorizontal size={19} aria-label="Send message" />}
                 </button>
               </div>
             </>
