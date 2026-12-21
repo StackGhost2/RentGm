@@ -19,7 +19,7 @@ export const setSessionCookie = (response: Response, token: string, expiresAt: D
     `${SESSION_COOKIE_NAME}=${token}`,
     "Path=/",
     "HttpOnly",
-    "SameSite=Lax",
+    `SameSite=${isProduction ? "None" : "Lax"}`,
     `Expires=${expiresAt.toUTCString()}`,
   ];
   if (isProduction) attributes.push("Secure");
@@ -31,7 +31,7 @@ export const clearSessionCookie = (response: Response): void => {
     `${SESSION_COOKIE_NAME}=`,
     "Path=/",
     "HttpOnly",
-    "SameSite=Lax",
+    `SameSite=${isProduction ? "None" : "Lax"}`,
     "Max-Age=0",
   ];
   if (isProduction) attributes.push("Secure");
