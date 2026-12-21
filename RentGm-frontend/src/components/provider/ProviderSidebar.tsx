@@ -13,6 +13,7 @@ import { NavLink, Link } from 'react-router-dom';
 import { clearDemoSession, useDemoSession } from '../../data/demoSession';
 import { useConversations } from '../../data/conversations';
 import { useViewings } from '../../data/viewings';
+import { useNavigate } from 'react-router-dom';
 
 const providerLinks = [
   { label: 'Dashboard', path: '/provider/dashboard', icon: Home, end: true },
@@ -24,6 +25,7 @@ const providerLinks = [
 ];
 
 function ProviderSidebar() {
+  const navigate = useNavigate();
   const session = useDemoSession();
   const viewings = useViewings();
   const conversations = useConversations();
@@ -77,7 +79,8 @@ function ProviderSidebar() {
         </Link>
         <button type="button" className="provider-signout" onClick={() => {
           clearDemoSession();
-          window.location.assign('/login');
+          navigate('/login', { replace: true });
+
         }}>
           <LogOut size={17} aria-hidden="true" />
           Log out
