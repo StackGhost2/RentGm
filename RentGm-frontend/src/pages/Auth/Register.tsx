@@ -290,9 +290,12 @@ const Register = () => {
                 type="submit"
                 className="auth-submit-button"
                 disabled={isSubmitting}
+                aria-busy={isSubmitting}
               >
                 {isSubmitting ? 'Sending verification code...' : 'Create Account'}
-                <ArrowRight size={17} />
+                {isSubmitting
+                  ? <span className="auth-submit-spinner" aria-hidden="true" />
+                  : <ArrowRight size={17} />}
               </button>
               {error && <p className="auth-error" role="alert">{error}</p>}
 

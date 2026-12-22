@@ -339,6 +339,21 @@
   cursor: not-allowed;
 }
 
+.auth-submit-spinner {
+  width: 17px;
+  height: 17px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: auth-submit-spin 0.7s linear infinite;
+}
+
+@keyframes auth-submit-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 .auth-error,
 .auth-success {
   padding: 12px 14px;

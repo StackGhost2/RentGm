@@ -11,7 +11,6 @@ import {
 import { Link, NavLink } from "react-router-dom";
 import { clearDemoSession, useDemoSession } from "../../data/demoSession";
 import { useConversations } from "../../data/conversations";
-import { useNavigate } from "react-router-dom";
 
 const customerLinks = [
   { label: "Dashboard", path: "/customer/dashboard", icon: LayoutDashboard },
@@ -27,7 +26,6 @@ const accountLinks = [
 ];
 
 const CustomerSidebar = () => {
-  const navigate = useNavigate();
   const session = useDemoSession();
   const conversations = useConversations();
   const name = session?.name ?? "";
@@ -87,17 +85,14 @@ const CustomerSidebar = () => {
           </div>
         </Link>
 
-        <button
-          type="button"
+        <Link
+          to="/login"
           className="customer-logout"
-          onClick={() => {
-            clearDemoSession();
-            navigate("/login", { replace: true });
-          }}
+          onClick={() => clearDemoSession()}
         >
           <LogOut size={18} aria-hidden="true" />
           Log out
-        </button>
+        </Link>
       </div>
     </aside>
   );

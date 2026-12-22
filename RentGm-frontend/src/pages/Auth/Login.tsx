@@ -17,14 +17,17 @@ const Login = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const [error, setError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const loginMessage = (location.state as { message?: unknown } | null)?.message;
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (isSubmitting) return;
     const data = new FormData(event.currentTarget);
     const email = String(data.get('email') ?? '').trim();
     const password = String(data.get('password') ?? '');
     setError('');
+    setIsSubmitting(true);
     try {
       const session = await loginWithPassword(email, password);
       setDemoSession(session);
@@ -37,6 +40,8 @@ const Login = () => {
       navigate(target);
     } catch (loginError: unknown) {
       setError(loginError instanceof Error ? loginError.message : 'Could not sign in.');
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -180,9 +185,13 @@ const Login = () => {
               <button
                 type="submit"
                 className="auth-submit-button"
+                disabled={isSubmitting}
+                aria-busy={isSubmitting}
               >
-                Sign In
-                <ArrowRight size={17} />
+                {isSubmitting ? 'Signing in...' : 'Sign In'}
+                {isSubmitting
+                  ? <span className="auth-submit-spinner" aria-hidden="true" />
+                  : <ArrowRight size={17} />}
               </button>
               {error && <p className="auth-error" role="alert">{error}</p>}
 
